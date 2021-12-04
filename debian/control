@@ -1,7 +1,8 @@
 Source: openvlbi
 Section: misc
 Priority: optional
-Maintainer: Thorsten Alteholz <debian@alteholz.de>
+Maintainer: Debian Astronomy Team <debian-astro-maintainers@lists.alioth.debian.org>
+Uploaders: Thorsten Alteholz <debian@alteholz.de>
 Build-Depends: debhelper-compat (= 13)
 	, cmake (>= 2.4.7)
 	, libindi-dev (>= 1.8)
@@ -11,6 +12,8 @@ Build-Depends: debhelper-compat (= 13)
 Standards-Version: 4.6.0
 Homepage: http://iliaplatone.github.io/OpenVLBI/
 Rules-Requires-Root: no
+Vcs-Browser: https://salsa.debian.org/debian-astro-team/openvlbi
+Vcs-Git: https://salsa.debian.org/debian-astro-team/openvlbi.git
 
 Package: libopenvlbi1
 Section: libs

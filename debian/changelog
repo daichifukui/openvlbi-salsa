@@ -1,3 +1,10 @@
+openvlbi (0.0~git20211120.952ea88-2) unstable; urgency=medium
+
+  * source upload
+  * debian/control: move package to debian-astro team
+
+ -- Thorsten Alteholz <debian@alteholz.de>  Sat, 04 Dec 2021 13:35:11 +0100
+
 openvlbi (0.0~git20211120.952ea88-1) unstable; urgency=medium
 
   * initial upload
