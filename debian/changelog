@@ -1,3 +1,11 @@
+openvlbi (0.0~git20211207.ae3a06a-1) unstable; urgency=medium
+
+  * New upstream release
+  * debian/patches: all patches applied upstream
+  * debian/control: update dependencies
+
+ -- Thorsten Alteholz <debian@alteholz.de>  Tue, 07 Dec 2021 23:17:46 +0100
+
 openvlbi (0.0~git20211120.952ea88-3) unstable; urgency=medium
 
   * do not use sys/io.h
