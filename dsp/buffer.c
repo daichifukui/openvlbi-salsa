@@ -1,6 +1,6 @@
 /*
  *   libDSPAU - a digital signal processing library for astronomy usage
- *   Copyright (C) 2017  Ilia Platone <info@iliaplatone.com>
+ *   Copyright (C) 2017-2021  Ilia Platone <info@iliaplatone.com>
  *
  *   This program is free software: you can redistribute it and/or modify
  *   it under the terms of the GNU General Public License as published by
@@ -278,7 +278,6 @@ static void* dsp_buffer_median_th(void* arg)
 
 void dsp_buffer_median(dsp_stream_p in, int size, int median)
 {
-    pfunc;
     int y, d;
     dsp_stream_p stream = dsp_stream_copy(in);
     dsp_buffer_set(stream->buf, stream->len, 0);

@@ -40,7 +40,7 @@ void InstanceCollection::RemoveKey(const char* name)
 
 vlbi_context InstanceCollection::Get(const char* name)
 {
-    return VLBICollection::Get(name);
+    return (vlbi_context)VLBICollection::Get(name);
 }
 
 void InstanceCollection::Remove(vlbi_context element)
@@ -50,12 +50,12 @@ void InstanceCollection::Remove(vlbi_context element)
 
 void InstanceCollection::RemoveAt(int index)
 {
-	VLBICollection::RemoveAt(index);
+    VLBICollection::RemoveAt(index);
 }
 
 vlbi_context  InstanceCollection::At(int index)
 {
-	return (vlbi_context )(VLBICollection::At(index));
+    return (vlbi_context)VLBICollection::At(index);
 }
 
 bool InstanceCollection::Contains(vlbi_context element)

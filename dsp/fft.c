@@ -1,6 +1,6 @@
 /*
  *   libDSPAU - a digital signal processing library for astronoms usage
- *   Copyright (C) 2017  Ilia Platone <info@iliaplatone.com>
+ *   Copyright (C) 2017-2021  Ilia Platone <info@iliaplatone.com>
  *
  *   This program is free software: you can redistribute it and/or modify
  *   it under the terms of the GNU General Public License as published by
@@ -46,14 +46,19 @@ static void dsp_fourier_2dsp(dsp_stream_p stream)
         }
         free(pos);
     }
-    dsp_buffer_shift(stream);
+    dsp_fourier_dft_magnitude(stream);
+    dsp_buffer_shift(stream->magnitude);
+    dsp_fourier_dft_phase(stream);
+    dsp_buffer_shift(stream->phase);
 }
 
 static void dsp_fourier_2fftw(dsp_stream_p stream)
 {
     int x, y;
+    dsp_buffer_shift(stream->magnitude);
+    dsp_buffer_shift(stream->phase);
+    stream->dft = dsp_fourier_phase_mag_array_get_complex(stream->magnitude->buf, stream->phase->buf, stream->len);
     fftw_complex *dft = (fftw_complex*)malloc(sizeof(fftw_complex) * stream->len);
-    dsp_buffer_shift(stream);
     memcpy(dft, stream->dft.fftw, sizeof(fftw_complex) * stream->len);
     dsp_buffer_set(stream->dft.buf, stream->len*2, 0);
     y = 0;
@@ -142,8 +147,6 @@ void dsp_fourier_dft(dsp_stream_p stream, int exp)
     dsp_buffer_reverse(stream->sizes, stream->dims);
     free(buf);
     dsp_fourier_2dsp(stream);
-    dsp_fourier_dft_magnitude(stream);
-    dsp_fourier_dft_phase(stream);
     for(int u = 0; u < stream->len; u++)
     {
         double dist = 0.0;
@@ -188,7 +191,6 @@ void dsp_fourier_idft(dsp_stream_p stream)
         stream->magnitude->buf[u] /= sqrt(dist) + 1;
         free(pos);
     }
-    stream->dft = dsp_fourier_phase_mag_array_get_complex(stream->magnitude->buf, stream->phase->buf, stream->len);
     dsp_fourier_2fftw(stream);
     dsp_buffer_reverse(stream->sizes, stream->dims);
     fftw_plan plan = fftw_plan_dft_c2r(stream->dims, stream->sizes, stream->dft.fftw, buf, FFTW_ESTIMATE_PATIENT);

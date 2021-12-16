@@ -1,5 +1,5 @@
 /*  OpenVLBI - Open Source Very Long Baseline Interferometry
-    Copyright © 2017-2019  Ilia Platone
+    Copyright © 2017-2021  Ilia Platone
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -16,20 +16,21 @@
 
 */
 
-#ifndef _WIN32
-#include <linux/fcntl.h>
-#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <pthread.h>
 #include <nodecollection.h>
 #include <baselinecollection.h>
+#include <modelcollection.h>
 #include <base64.h>
+#include <fitsio.h>
 
 pthread_mutex_t mutex;
 pthread_mutexattr_t mutexattr;
 bool mutex_initialized = false;
+
+static dsp_stream_p read_fits(char *filename);
 
 static void init_mutex()
 {
@@ -78,7 +79,7 @@ static void* vlbi_thread_func(void* arg)
     t->__start_routine(t->arg);
     *t->thread_cnt = *t->thread_cnt - 1;
     free(t);
-    return NULL;
+    return nullptr;
 }
 
 static void vlbi_start_thread(void *(*__start_routine) (void *), void *arg, int *thread_cnt)
@@ -90,7 +91,7 @@ static void vlbi_start_thread(void *(*__start_routine) (void *), void *arg, int 
     t->thread_cnt = thread_cnt;
 
     usleep(100000);
-    pthread_create(&t->th, NULL, &vlbi_thread_func, t);
+    pthread_create(&t->th, nullptr, &vlbi_thread_func, t);
 }
 
 static double getDelay(double time, NodeCollection *nodes, VLBINode *n1, VLBINode *n2, double Ra, double Dec,
@@ -217,7 +218,7 @@ static void* fillplane(void *arg)
         i = s - e;
         fprintf(stderr, "\r%.3lfs %.3lf %d  ", (time - st), (time - st) * 100.0 / (et - st - tau), i);
     }
-    return NULL;
+    return nullptr;
 }
 
 void* vlbi_init()
@@ -246,13 +247,13 @@ void vlbi_set_location(void *ctx, double lat, double lon, double el)
 void vlbi_add_node(void *ctx, dsp_stream_p stream, char* name, int geo)
 {
     pfunc;
-    NodeCollection *nodes = (ctx != NULL) ? (NodeCollection*)ctx : vlbi_nodes;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
     nodes->Add(new VLBINode(stream, name, nodes->Count, geo == 1));
 }
 
 int vlbi_get_nodes(void *ctx, vlbi_node** output)
 {
-    NodeCollection *nodes = (ctx != NULL) ? (NodeCollection*)ctx : vlbi_nodes;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
     if(nodes->Count > 0)
     {
         vlbi_node* out = (vlbi_node*)malloc(sizeof(vlbi_node) * nodes->Count);
@@ -266,26 +267,68 @@ int vlbi_get_nodes(void *ctx, vlbi_node** output)
             out[x].Index = nodes->At(x)->getIndex();
         }
         *output = out;
+        return nodes->Count;
     }
-    return nodes->Count;
+    return 0;
 }
 
 void vlbi_del_node(void *ctx, char* name)
 {
-    NodeCollection *nodes = (ctx != NULL) ? (NodeCollection*)ctx : vlbi_nodes;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
     VLBINode* node = nodes->Get(name);
     nodes->Remove(node);
     node->~VLBINode();
 }
 
+void vlbi_add_model(void *ctx, dsp_stream_p stream, char* name)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    nodes->getModels()->Add(stream, name);
+}
+
+int vlbi_get_models(void *ctx, dsp_stream_p** output)
+{
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    ModelCollection *models = nodes->getModels();
+    if(models->Count > 0)
+    {
+        dsp_stream_p* out = (dsp_stream_p*)malloc(sizeof(dsp_stream_p) * models->Count);
+        for(int x = 0; x < models->Count; x++)
+        {
+            out[x] = models->At(x);
+        }
+        *output = out;
+        return models->Count;
+    }
+    return 0;
+}
+
+dsp_stream_p vlbi_get_model(void *ctx, char* name)
+{
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    dsp_stream_p model = nodes->getModels()->Get(name);
+    dsp_buffer_stretch(model->buf, model->len, 0.0, dsp_t_max);
+    return model;
+}
+
+void vlbi_del_model(void *ctx, char* name)
+{
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    dsp_stream_p model = nodes->getModels()->Get(name);
+    nodes->getModels()->Remove(model);
+    dsp_stream_free_buffer(model);
+    dsp_stream_free(model);
+}
+
 int vlbi_get_baselines(void *ctx, vlbi_baseline** output)
 {
-    NodeCollection *nodes = (ctx != NULL) ? (NodeCollection*)ctx : vlbi_nodes;
-    if(nodes->getBaselines()->Count > 0)
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    BaselineCollection* baselines = nodes->getBaselines();
+    if(baselines->Count > 0)
     {
-        vlbi_baseline* out = (vlbi_baseline*)malloc(sizeof(vlbi_baseline) * nodes->Count);
-        BaselineCollection* baselines = nodes->getBaselines();
-        for(int x = 0; x < nodes->getBaselines()->Count; x++)
+        vlbi_baseline* out = (vlbi_baseline*)malloc(sizeof(vlbi_baseline) * baselines->Count);
+        for(int x = 0; x < baselines->Count; x++)
         {
             out[x].relative = baselines->At(x)->isRelative();
             out[x].locked = baselines->At(x)->Locked();
@@ -321,7 +364,7 @@ int vlbi_get_baselines(void *ctx, vlbi_baseline** output)
 
 void vlbi_set_baseline_buffer(void *ctx, char* node1, char* node2, dsp_t *buffer, int len)
 {
-    NodeCollection *nodes = (ctx != NULL) ? (NodeCollection*)ctx : vlbi_nodes;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
     char name[150];
     sprintf(name, "%s_%s", node1, node2);
     VLBIBaseline *b = nodes->getBaselines()->Get(name);
@@ -329,11 +372,11 @@ void vlbi_set_baseline_buffer(void *ctx, char* node1, char* node2, dsp_t *buffer
     b->Lock();
 }
 
-dsp_stream_p vlbi_get_uv_plot(vlbi_context ctx, int u, int v, double *target, double freq, double sr, int nodelay,
-                              int moving_baseline, vlbi_func2_t delegate)
+void vlbi_get_uv_plot(vlbi_context ctx, char *name, int u, int v, double *target, double freq, double sr, int nodelay,
+                      int moving_baseline, vlbi_func2_t delegate)
 {
     pfunc;
-    NodeCollection *nodes = (ctx != NULL) ? (NodeCollection*)ctx : vlbi_nodes;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
     pgarb("%d nodes, %d baselines\n", nodes->Count, nodes->Count * (nodes->Count - 1) / 2);
     BaselineCollection *baselines = nodes->getBaselines();
     baselines->setWidth(u);
@@ -367,75 +410,390 @@ dsp_stream_p vlbi_get_uv_plot(vlbi_context ctx, int u, int v, double *target, do
     vlbi_wait_threads(&parent->child_count);
     destroy_mutex();
     pgarb("aperture synthesis plotting completed\n");
-    return parent;
+    vlbi_add_model(ctx, parent, name);
 }
 
-dsp_stream_p vlbi_get_ifft_estimate(dsp_stream_p uv)
+void vlbi_get_ifft(vlbi_context ctx, char *name, char *magnitude, char *phase)
 {
-    dsp_stream_p ifft = dsp_stream_copy(uv);
-    dsp_buffer_stretch(ifft->buf, ifft->len, 0, dsp_t_max);
-    ifft->magnitude = dsp_stream_copy(ifft);
-    dsp_fourier_dft(ifft->magnitude, 3);
-    ifft->phase = dsp_stream_copy(ifft->magnitude->magnitude->magnitude->phase);
-    dsp_fourier_idft(ifft);
-    dsp_buffer_shift(ifft);
-    return ifft;
-}
-
-dsp_stream_p vlbi_get_ifft(dsp_stream_p uv)
-{
-    dsp_stream_p ifft = dsp_stream_copy(uv);
-    ifft->magnitude = dsp_stream_copy(uv->magnitude);
-    ifft->phase = dsp_stream_copy(uv->phase);
-    dsp_fourier_idft(ifft);
-    return ifft;
-}
-
-dsp_stream_p vlbi_apply_phase_model(dsp_stream_p stream, dsp_stream_p model)
-{
-    dsp_stream_p fft = dsp_stream_copy(stream);
-    fft->magnitude = dsp_stream_copy(stream->magnitude);
-    fft->phase = dsp_stream_copy(model);
-    return fft;
-}
-
-dsp_stream_p vlbi_apply_magnitude_model(dsp_stream_p stream, dsp_stream_p model)
-{
-    dsp_stream_p fft = dsp_stream_copy(stream);
-    fft->phase = dsp_stream_copy(stream->phase);
-    fft->phase = dsp_stream_copy(model);
-    return fft;
-}
-
-dsp_stream_p vlbi_apply_mask(dsp_stream_p stream, dsp_stream_p mask)
-{
-    dsp_stream_p masked = dsp_stream_copy(stream);
-    dsp_stream_scale(mask);
-    dsp_buffer_mul(masked, mask->buf, mask->len);
-    return masked;
-}
-
-void vlbi_shift(dsp_stream_p stream)
-{
-    dsp_buffer_shift(stream);
-}
-
-int vlbi_b64readfile(char *file, void* buf)
-{
-    FILE *tmp = fopen(file, "r");
-    if(tmp != NULL)
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    dsp_stream_p mag = nodes->getModels()->Get(magnitude);
+    dsp_stream_p phi = nodes->getModels()->Get(phase);
+    int d = 0;
+    if(mag->dims == phi->dims)
+        for (d = 0; d < mag->dims && mag->sizes[d] == phi->sizes[d]; )
+            d++;
+    if(mag->dims == d)
     {
-        fseek(tmp, 0, SEEK_END);
-        int ilen = ftell(tmp);
-        int len = ilen * 3 / 4;
-        rewind(tmp);
-        char *base64 = (char*)malloc(ilen);
-        buf = realloc(buf, len);
-        fread(base64, 1, ilen, tmp);
-        fclose(tmp);
-        from64tobits_fast((char*)buf, (char*)base64, ilen);
-        free(base64);
-        return len;
+        dsp_buffer_stretch(phi->buf, phi->len, 0.0, M_PI * 2.0);
+        dsp_buffer_stretch(mag->buf, mag->len, 0.0, dsp_t_max);
+        dsp_stream_p ifft = dsp_stream_copy(mag);
+        ifft->phase = phi;
+        ifft->magnitude = mag;
+        dsp_fourier_idft(ifft);
+        vlbi_add_model(ctx, ifft, name);
     }
-    return -1;
+}
+
+void vlbi_get_fft(vlbi_context ctx, char *name, char *magnitude, char *phase)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    dsp_stream_p fft = nodes->getModels()->Get(name);
+    fft->phase = nullptr;
+    fft->magnitude = nullptr;
+    dsp_fourier_dft(fft, 1);
+    vlbi_add_model(ctx, fft->phase, phase);
+    vlbi_add_model(ctx, fft->magnitude, magnitude);
+}
+
+void vlbi_apply_mask(vlbi_context ctx, char *name, char *stream, char *mask)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    dsp_stream_p masked = dsp_stream_copy(nodes->getModels()->Get(stream));
+    dsp_stream_p model = nodes->getModels()->Get(mask);
+    int d = 0;
+    if(masked->dims == model->dims)
+    {
+        for (d = 0; d < masked->dims && masked->sizes[d] == model->sizes[d]; )
+            d++;
+        if(masked->dims == d)
+        {
+            dsp_buffer_stretch(model->buf, model->len, 0.0, 1.0);
+            dsp_buffer_mul(masked, model->buf, model->len);
+            vlbi_add_model(ctx, masked, name);
+            return;
+        }
+    }
+    dsp_stream_free_buffer(masked);
+    dsp_stream_free(masked);
+}
+
+void vlbi_shift(vlbi_context ctx, char *name)
+{
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    dsp_stream_p shifted = nodes->getModels()->Get(name);
+    dsp_buffer_shift(shifted);
+}
+
+void vlbi_add_model_from_png(void *ctx, char *filename, char* name)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    int channels;
+    dsp_stream_p* file = nullptr;
+    file = dsp_file_read_png(filename, &channels, 0);
+    if(file != nullptr)
+    {
+        nodes->getModels()->Add(dsp_stream_copy(file[channels]), name);
+        for(int c = 0; c < channels; c++)
+        {
+            dsp_stream_free_buffer(file[c]);
+            dsp_stream_free(file[c]);
+        }
+        free(file);
+    }
+}
+
+void vlbi_add_model_from_jpeg(void *ctx, char *filename, char* name)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    int channels;
+    dsp_stream_p* file = nullptr;
+    file = dsp_file_read_jpeg(filename, &channels, 0);
+    if(file != nullptr)
+    {
+        nodes->getModels()->Add(dsp_stream_copy(file[channels]), name);
+        for(int c = 0; c < channels; c++)
+        {
+            dsp_stream_free_buffer(file[c]);
+            dsp_stream_free(file[c]);
+        }
+        free(file);
+    }
+}
+
+void vlbi_add_model_from_fits(void *ctx, char *filename, char* name)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    int channels;
+    dsp_stream_p* file = nullptr;
+    file = dsp_file_read_fits(filename, &channels, 0);
+    if(file != nullptr)
+    {
+        nodes->getModels()->Add(dsp_stream_copy(file[channels]), name);
+        for(int c = 0; c < channels; c++)
+        {
+            dsp_stream_free_buffer(file[c]);
+            dsp_stream_free(file[c]);
+        }
+        free(file);
+    }
+}
+
+void vlbi_get_model_to_png(void *ctx, char *filename, char* name)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    int components = 1;
+    dsp_stream_p* file = (dsp_stream_p*)malloc(sizeof(dsp_stream_p) * (size_t)components);
+    dsp_stream_p model = nodes->getModels()->Get(name);
+    for(int c = 0; c < components; c++)
+        file[c] = model;
+    dsp_file_write_png_composite(filename, components, 9, file);
+    free(file);
+}
+
+void vlbi_get_model_to_jpeg(void *ctx, char *filename, char* name)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    int components = 1;
+    dsp_stream_p* file = (dsp_stream_p*)malloc(sizeof(dsp_stream_p) * (size_t)components);
+    dsp_stream_p model = nodes->getModels()->Get(name);
+    for(int c = 0; c < components; c++)
+        file[c] = model;
+    dsp_file_write_jpeg_composite(filename, components, 90, file);
+    free(file);
+}
+
+void vlbi_get_model_to_fits(void *ctx, char *filename, char* name)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    int components = 1;
+    dsp_stream_p* file = (dsp_stream_p*)malloc(sizeof(dsp_stream_p) * (size_t)components);
+    dsp_stream_p model = nodes->getModels()->Get(name);
+    for(int c = 0; c < components; c++)
+        file[c] = model;
+    dsp_file_write_fits_composite(filename, components, 16, file);
+    free(file);
+}
+
+void vlbi_add_node_from_fits(void *ctx, char *filename, char* name, int geo)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    dsp_stream_p stream = read_fits(filename);
+    if(stream != nullptr)
+        nodes->Add(new VLBINode(stream, name, nodes->Count, geo == 1));
+}
+
+static int f_scansexa(const char *str0, /* input string */
+                      double *dp)       /* cracked value, if return 0 */
+{
+    double a = 0, b = 0, c = 0;
+    char str[128];
+    //char *neg;
+    unsigned char isNegative = 0;
+    int r = 0;
+
+    /* copy str0 so we can play with it */
+    strncpy(str, str0, sizeof(str) - 1);
+    str[sizeof(str) - 1] = '\0';
+
+    /* remove any spaces */
+    char* i = str;
+    char* j = str;
+    while(*j != 0)
+    {
+        *i = *j++;
+        if(*i != ' ')
+            i++;
+    }
+    *i = 0;
+
+    // This has problem process numbers in scientific notations e.g. 1e-06
+    /*neg = strchr(str, '-');
+    if (neg)
+        *neg = ' ';
+    */
+    if (str[0] == '-')
+    {
+        isNegative = 1;
+        str[0] = ' ';
+    }
+
+    r = sscanf(str, "%lf%*[^0-9]%lf%*[^0-9]%lf", &a, &b, &c);
+
+
+    if (r < 1)
+        return (-1);
+    *dp = a + b / 60 + c / 3600;
+    if (isNegative)
+        *dp *= -1;
+    return (0);
+}
+
+static dsp_stream_p read_fits(char *filename)
+{
+    fitsfile *fptr = (fitsfile*)malloc(sizeof(fitsfile));
+    memset(fptr, 0, sizeof(fitsfile));
+    int bpp = 16;
+    int status = 0;
+    char value[150];
+    char comment[150];
+    char error_status[64];
+    dsp_stream_p stream = dsp_stream_new();
+    int dim, nelements = 1;
+    int anynul = 0;
+    void *array;
+    int dims;
+    long naxes[3] = { 1, 1, 1 };
+
+    fits_open_file(&fptr, filename, READONLY, &status);
+
+    if (status)
+    {
+        goto fail;
+    }
+
+    fits_movabs_hdu(fptr, 1, IMAGE_HDU, &status);
+    if(status)
+    {
+        goto fail;
+    }
+
+    fits_get_img_param(fptr, 3, &bpp, &dims, naxes, &status);
+    if(status)
+    {
+        goto fail;
+    }
+
+    for(dim = 0; dim < dims; dim++)
+    {
+        dsp_stream_add_dim(stream, naxes[dim]);
+    }
+    dsp_stream_alloc_buffer(stream, stream->len);
+    nelements = stream->len;
+    array = malloc(abs(bpp) * nelements / 8);
+    switch(bpp)
+    {
+        case BYTE_IMG:
+            fits_read_img(fptr, TBYTE, 1, (long)nelements, NULL, array, &anynul, &status);
+            dsp_buffer_stretch(((unsigned char*)(array)), (long)nelements, 0, dsp_t_max);
+            dsp_buffer_copy(((unsigned char*)array), stream->buf, nelements);
+            break;
+        case SHORT_IMG:
+            fits_read_img(fptr, TUSHORT, 1, (long)nelements, NULL, array, &anynul, &status);
+            if(abs(bpp) > 8 * sizeof(dsp_t))
+                dsp_buffer_stretch(((short*)(array)), (long)nelements, 0, dsp_t_max);
+            dsp_buffer_copy(((short*)array), stream->buf, nelements);
+            break;
+        case USHORT_IMG:
+            fits_read_img(fptr, TUSHORT, 1, (long)nelements, NULL, array, &anynul, &status);
+            if(abs(bpp) > 8 * sizeof(dsp_t))
+                dsp_buffer_stretch(((unsigned short*)(array)), (long)nelements, 0, dsp_t_max);
+            dsp_buffer_copy(((unsigned short*)array), stream->buf, nelements);
+            break;
+        case LONG_IMG:
+            fits_read_img(fptr, TULONG, 1, (long)nelements, NULL, array, &anynul, &status);
+            if(abs(bpp) > 8 * sizeof(dsp_t))
+                dsp_buffer_stretch(((int*)(array)), (long)nelements, 0, dsp_t_max);
+            dsp_buffer_copy(((int*)array), stream->buf, nelements);
+            break;
+        case ULONG_IMG:
+            fits_read_img(fptr, TULONG, 1, (long)nelements, NULL, array, &anynul, &status);
+            if(abs(bpp) > 8 * sizeof(dsp_t))
+                dsp_buffer_stretch(((unsigned int*)(array)), (long)nelements, 0, dsp_t_max);
+            dsp_buffer_copy(((unsigned int*)array), stream->buf, nelements);
+            break;
+        case LONGLONG_IMG:
+            fits_read_img(fptr, TLONGLONG, 1, (long)nelements, NULL, array, &anynul, &status);
+            if(abs(bpp) > 8 * sizeof(dsp_t))
+                dsp_buffer_stretch(((long*)(array)), (long)nelements, 0, dsp_t_max);
+            dsp_buffer_copy(((long*)array), stream->buf, nelements);
+            break;
+        case FLOAT_IMG:
+            fits_read_img(fptr, TFLOAT, 1, (long)nelements, NULL, array, &anynul, &status);
+            if(abs(bpp) > 8 * sizeof(dsp_t))
+                dsp_buffer_stretch(((float*)(array)), (long)nelements, 0, dsp_t_max);
+            dsp_buffer_copy(((float*)array), stream->buf, nelements);
+            break;
+        case DOUBLE_IMG:
+            fits_read_img(fptr, TDOUBLE, 1, (long)nelements, NULL, array, &anynul, &status);
+            if(abs(bpp) > 8 * sizeof(dsp_t))
+                dsp_buffer_stretch(((double*)(array)), (long)nelements, 0, dsp_t_max);
+            dsp_buffer_copy(((double*)array), stream->buf, nelements);
+            break;
+    }
+    free(array);
+    if(status || anynul)
+        goto fail;
+
+    ffgkey(fptr, "EPOCH", value, comment, &status);
+    if (!status)
+    {
+        double timestamp = atof(value);
+        stream->starttimeutc.tv_sec = (time_t)timestamp;
+        timestamp -= stream->starttimeutc.tv_sec;
+        stream->starttimeutc.tv_nsec = timestamp *  1000000000;
+    }
+    status = 0;
+
+    ffgkey(fptr, "OBJCTRA", value, comment, &status);
+    if (!status)
+    {
+        f_scansexa(value, &stream->target[0]);
+    }
+    status = 0;
+
+    ffgkey(fptr, "OBJCTDEC", value, comment, &status);
+    if (!status)
+    {
+        f_scansexa(value, &stream->target[1]);
+    }
+    status = 0;
+
+    ffgkey(fptr, "SITELAT", value, comment, &status);
+    if (!status)
+    {
+        stream->location->geographic.lat = atof(value);
+    }
+    status = 0;
+
+    ffgkey(fptr, "SITELONG", value, comment, &status);
+    if (!status)
+    {
+        stream->location->geographic.lon = atof(value);
+    }
+    status = 0;
+
+    ffgkey(fptr, "SITEELEV", value, comment, &status);
+    if (!status)
+    {
+        stream->location->geographic.el = atof(value);
+    }
+    status = 0;
+
+    ffgkey(fptr, "SRATE", value, comment, &status);
+    if (!status)
+    {
+        stream->samplerate = atof(value);
+    }
+    status = 0;
+
+    ffgkey(fptr, "FREQ", value, comment, &status);
+    if (!status)
+    {
+        stream->wavelength = SPEED_MEAN / atof(value);
+    }
+    status = 0;
+
+    status = 0;
+    fits_close_file(fptr, &status);
+    if(status)
+        goto fail;
+    return stream;
+fail:
+    if(status)
+    {
+        fits_report_error(stderr, status); /* print out any error messages */
+        fits_get_errstatus(status, error_status);
+        fprintf(stderr, "FITS Error: %s\n", error_status);
+    }
+    return NULL;
 }
