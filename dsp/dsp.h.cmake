@@ -1,6 +1,6 @@
 /*
  *   libDSP - a digital signal processing library
- *   Copyright (C) 2017  Ilia Platone <info@iliaplatone.com>
+ *   Copyright (C) 2017-2021  Ilia Platone <info@iliaplatone.com>
  *
  *   This program is free software: you can redistribute it and/or modify
  *   it under the terms of the GNU General Public License as published by
@@ -49,12 +49,12 @@ extern "C" {
 *
 * \author Ilia Platone
 */
-/*@{*/
+/**@{*/
 
 /**
  * \defgroup DSP_Defines DSP API defines
 */
-/*@{*/
+/**@{*/
 #define DSP_MAX_STARS 200
 #define dsp_t double
 #define dsp_t_max 255
@@ -76,7 +76,7 @@ struct timespec ts; \
 time_t t = time(NULL); \
 struct tm tm = *localtime(&t); \
 clock_gettime(CLOCK_REALTIME, &ts); \
-sprintf(str, "[%04d-%02d-%02dT%02d:%02d:%02ld.%03ld ", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec, ts.tv_nsec/1000000); \
+sprintf(str, "[%04d-%02d-%02dT%02d:%02d:%02d.%03ld ", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec, ts.tv_nsec/1000000); \
 switch(x) { \
     case DSP_DEBUG_ERROR: \
     sprintf(&str[strlen(str)], "ERRO]"); \
@@ -135,11 +135,11 @@ else if(x<=dsp_debug)fprintf(stderr, "%s", str); \
 #define Log(a,b) \
 ( log(a) / log(b) )
 #endif
-/*@}*/
+/**@}*/
 /**
  * \defgroup DSP_Types DSP API types
 */
-/*@{*/
+/**@{*/
 
 /**
 * \brief Indicates a dot or line inside a dsp_stream
@@ -281,12 +281,17 @@ typedef void *(*dsp_func_t) (void *, ...);
 /**
 * \brief Contains a set of informations and data relative to a buffer and how to use it
 * \sa dsp_stream_new
-* \sa dsp_stream_free
 * \sa dsp_stream_add_dim
 * \sa dsp_stream_del_dim
+* \sa dsp_stream_alloc_buffer
+* \sa dsp_stream_copy
+* \sa dsp_stream_free_buffer
+* \sa dsp_stream_free
 */
 typedef struct dsp_stream_t
 {
+    /// Friendly name of the stream
+    char name[128];
     /// Increments by one on the copied stream
     int is_copy;
     /// The buffers length
@@ -301,13 +306,13 @@ typedef struct dsp_stream_t
     dsp_complex dft;
     /// Optional argument for the func() callback
     void *arg;
-    /// The stream this one is child of
+    /// The parent stream
     struct dsp_stream_t* parent;
-    /// Children streams of the current one
+    /// Children streams
     struct dsp_stream_t** children;
     /// Children streams count
     int child_count;
-    /// Location coordinates
+    /// Location coordinates pointer, can be extended to the main buffer size as location companion
     dsp_location* location;
     /// Target coordinates
     double* target;
@@ -331,9 +336,9 @@ typedef struct dsp_stream_t
     pthread_t thread;
     /// Callback function
     dsp_func_t func;
-    /// magnitude
+    /// Fourier transform magnitude
     struct dsp_stream_t *magnitude;
-    /// phase
+    /// Fourier transform phase
     struct dsp_stream_t *phase;
     /// Regions of interest for each dimension
     dsp_region *ROI;
@@ -351,15 +356,16 @@ typedef struct dsp_stream_t
     int frame_number;
 } dsp_stream, *dsp_stream_p;
 
-/*@}*/
+/**@}*/
 /**
  * \defgroup dsp_FourierTransform DSP API Fourier transform related functions
 */
-/*@{*/
+/**@{*/
 
 /**
 * \brief Perform a discrete Fourier Transform of a dsp_stream
 * \param stream the inout stream.
+* \param exp the exponent (recursivity) of the fourier transform.
 */
 DLL_EXPORT void dsp_fourier_dft(dsp_stream_p stream, int exp);
 
@@ -394,11 +400,11 @@ DLL_EXPORT double* dsp_fourier_complex_array_get_magnitude(dsp_complex in, int l
 */
 DLL_EXPORT double* dsp_fourier_complex_array_get_phase(dsp_complex in, int len);
 
-/*@}*/
+/**@}*/
 /**
  * \defgroup dsp_Filters DSP API Linear buffer filtering functions
 */
-/*@{*/
+/**@{*/
 /**
 * \brief A square law filter
 * \param stream the input stream.
@@ -408,25 +414,22 @@ DLL_EXPORT void dsp_filter_squarelaw(dsp_stream_p stream);
 /**
 * \brief A low pass filter
 * \param stream the input stream.
-* \param samplingfrequency the sampling frequency of the input stream.
-* \param frequency the cutoff frequency of the filter.
+* \param frequency the cutoff frequency of the filter in radians.
 */
 DLL_EXPORT void dsp_filter_lowpass(dsp_stream_p stream, double frequency);
 
 /**
 * \brief A high pass filter
 * \param stream the input stream.
-* \param samplingfrequency the sampling frequency of the input stream.
-* \param frequency the cutoff frequency of the filter.
+* \param frequency the cutoff frequency of the filter in radians.
 */
 DLL_EXPORT void dsp_filter_highpass(dsp_stream_p stream, double frequency);
 
 /**
 * \brief A band pass filter
 * \param stream the input stream.
-* \param samplingfrequency the sampling frequency of the input stream.
-* \param LowFrequency the high-pass cutoff frequency of the filter.
-* \param HighFrequency the low-pass cutoff frequency of the filter.
+* \param LowFrequency the high-pass cutoff frequency of the filter in radians.
+* \param HighFrequency the low-pass cutoff frequency of the filter in radians.
 */
 DLL_EXPORT void dsp_filter_bandpass(dsp_stream_p stream, double LowFrequency,
                                     double HighFrequency);
@@ -434,31 +437,38 @@ DLL_EXPORT void dsp_filter_bandpass(dsp_stream_p stream, double LowFrequency,
 /**
 * \brief A band reject filter
 * \param stream the input stream.
-* \param samplingfrequency the sampling frequency of the input stream.
-* \param LowFrequency the high-pass cutoff frequency of the filter.
+* \param LowFrequency the high-pass cutoff frequency of the filter in radians.
 * \param HighFrequency the low-pass cutoff frequency of the filter.
 */
 DLL_EXPORT void dsp_filter_bandreject(dsp_stream_p stream, double LowFrequency,
                                       double HighFrequency);
 
-/*@}*/
+/**@}*/
 /**
  * \defgroup dsp_Convolution DSP API Convolution and cross-correlation functions
 */
-/*@{*/
+/**@{*/
 /**
 * \brief A cross-convolution processor
-* \param stream1 the first input stream.
-* \param stream2 the second input stream.
+* \param stream the input stream.
+* \param matrix the convolution matrix stream.
 */
-DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p stream2);
+DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream, dsp_stream_p matrix);
 
-/*@}*/
+/**
+* \brief A cross-correlation processor
+* \param stream the input stream.
+* \param matrix the correlation matrix stream.
+*/
+DLL_EXPORT void dsp_convolution_correlation(dsp_stream_p stream, dsp_stream_p matrix);
+
+/**@}*/
 /**
  * \defgroup dsp_Stats DSP API Buffer statistics functions
 */
-/*@{*/
+/**@{*/
 
+#ifndef dsp_stats_min
 /**
 * \brief Gets the minimum value of the input stream
 * \param buf the input buffer
@@ -474,7 +484,9 @@ DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p s
     }\
     min;\
     })
+#endif
 
+#ifndef dsp_stats_max
 /**
 * \brief Gets the maximum value of the input stream
 * \param buf the input buffer
@@ -490,7 +502,9 @@ DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p s
     }\
     max;\
     })
+#endif
 
+#ifndef dsp_stats_mid
 /**
 * \brief Gets the middle value of the input stream
 * \param buf the input buffer
@@ -503,7 +517,9 @@ DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p s
     __typeof__(buf[0]) min = dsp_stats_min(buf, len);\
     (__typeof__(buf[0]))(min - dsp_stats_max(buf, len)) / 2.0 + min;\
 })
+#endif
 
+#ifndef dsp_stats_maximum_index
 /**
 * \brief Gets minimum value's position into the buffer
 * \param buf the input buffer
@@ -519,7 +535,9 @@ DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p s
     }\
     i;\
     })
+#endif
 
+#ifndef dsp_stats_maximum_index
 /**
 * \brief Gets maximum value's position into the buffer
 * \param buf the input buffer
@@ -535,41 +553,47 @@ DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p s
     }\
     i;\
     })
+#endif
 
+#ifndef dsp_stats_stddev
 /**
 * \brief A mean calculator
 * \param buf the input buffer
 * \param len the length in elements of the buffer.
 * \return the mean value of the stream.
 */
-#define dsp_stats_mean(__dsp__buf, __dsp__len)\
+#define dsp_stats_mean(buf, len)\
 ({\
     int __dsp__i;\
     double __dsp__mean = 0;\
-    for(__dsp__i = 0; __dsp__i < __dsp__len; __dsp__i++) {\
-        __dsp__mean += __dsp__buf[__dsp__i];\
+    for(__dsp__i = 0; __dsp__i < len; __dsp__i++) {\
+        __dsp__mean += buf[__dsp__i];\
     }\
-    __dsp__mean /= __dsp__len;\
+    __dsp__mean /= len;\
     __dsp__mean;\
     })
+#endif
 
+#ifndef dsp_stats_stddev
 /**
 * \brief Standard deviation of the inut stream
-* \param stream the stream on which execute
-* \return the standard deviation.
+* \param buf the inout buffer
+* \param len the length of the buffer
 */
-#define dsp_stats_stddev(__dsp__buf, __dsp__len)\
+#define dsp_stats_stddev(buf, len)\
 ({\
-    double __dsp__mean = dsp_stats_mean(__dsp__buf, __dsp__len);\
+    double __dsp__mean = dsp_stats_mean(buf, len);\
     int __dsp__x;\
     double __dsp__stddev = 0;\
-    for(__dsp__x = 0; __dsp__x < __dsp__len; __dsp__x++) {\
-        __dsp__stddev += fabs(__dsp__buf[__dsp__x] - __dsp__mean);\
+    for(__dsp__x = 0; __dsp__x < len; __dsp__x++) {\
+        __dsp__stddev += fabs(buf[__dsp__x] - __dsp__mean);\
     }\
-    __dsp__stddev /= __dsp__len;\
+    __dsp__stddev /= len;\
     __dsp__stddev;\
     })
+#endif
 
+#ifndef dsp_stats_val_count
 /**
 * \brief Counts value occurrences into stream
 * \param buf the input buffer
@@ -587,7 +611,9 @@ DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p s
     }\
     count;\
     })
+#endif
 
+#ifndef dsp_stats_val_sum
 /**
 * \brief Cumulative sum of all the values on the stream
 * \param buf the input buffer
@@ -603,13 +629,16 @@ DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p s
     }\
     sum;\
     })
+#endif
 
+#ifndef dsp_stats_range_count
 /**
-* \brief Counts value occurrences into stream
+* \brief Counts value ranging occurrences into stream
 * \param buf the input buffer
 * \param len the length in elements of the buffer.
-* \param val the value to count.
-* \return the count of the value of the stream.
+* \param lo the bottom margin value.
+* \param hi the upper margin value.
+* \return the count of the values ranging between the margins of the stream.
 */
 #define dsp_stats_range_count(buf, len, lo, hi) \
 ({\
@@ -621,9 +650,11 @@ DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p s
     }\
     count;\
     })
+#endif
 
+#ifndef dsp_stats_compare
 /**
-* \brief Compare two streams
+* \brief Compare two buffers
 * \param in1 the first input buffer
 * \param in2 the second input buffer
 * \param len the length in elements of the buffer.
@@ -637,6 +668,7 @@ DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p s
     }\
     out;\
     })
+#endif
 
 /**
 * \brief Histogram of the inut stream
@@ -647,11 +679,11 @@ DLL_EXPORT void dsp_convolution_convolution(dsp_stream_p stream1, dsp_stream_p s
 */
 DLL_EXPORT double* dsp_stats_histogram(dsp_stream_p stream, int size);
 
-/*@}*/
+/**@}*/
 /**
  * \defgroup dsp_Buffers DSP API Buffer editing functions
 */
-/*@{*/
+/**@{*/
 
 /**
 * \brief Shift a stream on each dimension
@@ -665,14 +697,14 @@ DLL_EXPORT void dsp_buffer_shift(dsp_stream_p stream);
 */
 DLL_EXPORT void dsp_buffer_removemean(dsp_stream_p stream);
 
+#ifndef dsp_buffer_stretch
 /**
 * \brief Stretch minimum and maximum values of the input stream
 * \param buf the input buffer
 * \param len the length in elements of the buffer.
-* \param min the desired minimum value.
-* \param max the desired maximum value.
+* \param _mn the desired minimum value.
+* \param _mx the desired maximum value.
 */
-
 #define dsp_buffer_stretch(buf, len, _mn, _mx)\
 ({\
     int k;\
@@ -687,14 +719,15 @@ DLL_EXPORT void dsp_buffer_removemean(dsp_stream_p stream);
         buf[k] += _mn;\
     }\
 })
+#endif
 
+#ifndef dsp_buffer_set
 /**
-* \brief Place the given value on each element of the buffer
+* \brief Fill the buffer with the passed value
 * \param buf the input buffer
 * \param len the length in elements of the buffer.
-* \param val the desired value.
+* \param _val the desired value.
 */
-
 #define dsp_buffer_set(buf, len, _val)\
 ({\
     int k;\
@@ -702,13 +735,15 @@ DLL_EXPORT void dsp_buffer_removemean(dsp_stream_p stream);
         buf[k] = (__typeof__(buf[0]))(_val);\
     }\
 })
+#endif
 
+#ifndef dsp_buffer_normalize
 /**
 * \brief Normalize the input stream to the minimum and maximum values
 * \param buf the input buffer
 * \param len the length in elements of the buffer.
-* \param min the clamping minimum value.
-* \param max the clamping maximum value.
+* \param mn the clamping bottom value.
+* \param mx the clamping upper value.
 */
 #define dsp_buffer_normalize(buf, len, mn, mx)\
 ({\
@@ -717,6 +752,7 @@ DLL_EXPORT void dsp_buffer_removemean(dsp_stream_p stream);
         buf[k] = Max(mn, Min(mx, buf[k]));\
     }\
 })
+#endif
 
 /**
 * \brief Subtract elements of one stream from another's
@@ -851,7 +887,7 @@ DLL_EXPORT void dsp_buffer_median(dsp_stream_p stream, int size, int median);
 * \param stream the stream on which execute
 * \param size the reference size.
 */
-DLL_EXPORT void dsp_buffer_sigma(dsp_stream_p in, int size);
+DLL_EXPORT void dsp_buffer_sigma(dsp_stream_p stream, int size);
 
 /**
 * \brief Deviate forward the first input stream using the second stream as indexing reference
@@ -862,12 +898,12 @@ DLL_EXPORT void dsp_buffer_sigma(dsp_stream_p in, int size);
 */
 DLL_EXPORT void dsp_buffer_deviate(dsp_stream_p stream, dsp_t* deviation, dsp_t mindeviation, dsp_t maxdeviation);
 
+#ifndef dsp_buffer_reverse
 /**
 * \brief Reverse the order of the buffer elements
-* \param buf the input stream.
-* \param len the length of the first input stream.
+* \param buf the inout stream.
+* \param len the length of the input stream.
 */
-#ifndef dsp_buffer_reverse
 #define dsp_buffer_reverse(buf, len) \
     ({ \
         int i = (len - 1) / 2; \
@@ -885,6 +921,11 @@ DLL_EXPORT void dsp_buffer_deviate(dsp_stream_p stream, dsp_t* deviation, dsp_t 
 #endif
 
 #ifndef dsp_buffer_swap
+/**
+* \brief Change the in buffer elements endianness
+* \param in the inout stream.
+* \param len the length of the input stream.
+*/
 #define dsp_buffer_swap(in, len) \
     ({ \
         int k; \
@@ -905,6 +946,7 @@ DLL_EXPORT void dsp_buffer_deviate(dsp_stream_p stream, dsp_t* deviation, dsp_t 
     })
 #endif
 
+#ifndef dsp_buffer_copy
 /**
 * \brief Fill the output buffer with the values of the
 * elements of the input stream by casting them to the
@@ -913,7 +955,6 @@ DLL_EXPORT void dsp_buffer_deviate(dsp_stream_p stream, dsp_t* deviation, dsp_t 
 * \param out the output stream.
 * \param len the length of the first input stream.
 */
-#ifndef dsp_buffer_copy
 #define dsp_buffer_copy(in, out, len) \
     ({ \
         int k; \
@@ -923,17 +964,18 @@ DLL_EXPORT void dsp_buffer_deviate(dsp_stream_p stream, dsp_t* deviation, dsp_t 
     })
 #endif
 
+#ifndef dsp_buffer_copy_stepping
 /**
 * \brief Fill the output buffer with the values of the
 * elements of the input stream by casting them to the
 * output buffer element type
 * \param in the input stream.
 * \param out the output stream.
-* \param len the length of the first input stream.
+* \param inlen the length of the input stream.
+* \param outlen the length of the output stream.
 * \param instep copy each instep elements of in into each outstep elements of out.
 * \param outstep copy each instep elements of in into each outstep elements of out.
 */
-#ifndef dsp_buffer_copy_stepping
 #define dsp_buffer_copy_stepping(in, out, inlen, outlen, instep, outstep) \
     ({ \
     int k; \
@@ -944,11 +986,11 @@ DLL_EXPORT void dsp_buffer_deviate(dsp_stream_p stream, dsp_t* deviation, dsp_t 
     })
 #endif
 
-/*@}*/
+/**@}*/
 /**
  * \defgroup dsp_DSPStream DSP API Stream type management functions
 */
-/*@{*/
+/**@{*/
 
 /**
 * \brief Allocate a buffer with length len on the stream passed as argument
@@ -983,7 +1025,7 @@ DLL_EXPORT void dsp_stream_free_buffer(dsp_stream_p stream);
 * \return the newly created DSP stream type
 * \sa dsp_stream_free
 */
-DLL_EXPORT dsp_stream_p dsp_stream_new();
+DLL_EXPORT dsp_stream_p dsp_stream_new(void);
 
 /**
 * \brief Free the DSP stream passed as argument
@@ -1012,7 +1054,7 @@ DLL_EXPORT void dsp_stream_add_child(dsp_stream_p stream, dsp_stream_p child);
 /**
 * \brief Add a star to the DSP Stream passed as argument
 * \param stream the target DSP stream.
-* \param child the star to add to DSP stream.
+* \param star the star to add to DSP stream.
 * \sa dsp_stream_new
 * \sa dsp_stream_del_star
 */
@@ -1030,7 +1072,7 @@ DLL_EXPORT void dsp_stream_del_star(dsp_stream_p stream, int n);
 /**
 * \brief Add a triangle to the DSP Stream passed as argument
 * \param stream the target DSP stream.
-* \param child the triangle to add to DSP stream.
+* \param triangle the triangle to add to DSP stream.
 * \sa dsp_stream_new
 * \sa dsp_stream_del_triangle
 */
@@ -1039,7 +1081,7 @@ DLL_EXPORT void dsp_stream_add_triangle(dsp_stream_p stream, dsp_triangle triang
 /**
 * \brief Remove the triangle with index n to a DSP stream
 * \param stream the target DSP stream.
-* \param n the index of the triangle to remove
+* \param index the index of the triangle to remove
 * \sa dsp_stream_new
 * \sa dsp_stream_add_triangle
 */
@@ -1107,6 +1149,7 @@ DLL_EXPORT int* dsp_stream_get_position(dsp_stream_p stream, int index);
 /**
 * \brief Execute the function callback pointed by the func field of the passed stream
 * \param stream the target DSP stream.
+* \param args The arguments list to be passed to the callback
 * \return callback return value
 * \sa dsp_stream_new
 * \sa dsp_stream_get_position
@@ -1116,17 +1159,33 @@ DLL_EXPORT void *dsp_stream_exec(dsp_stream_p stream, void *args, ...);
 
 /**
 * \brief Crop the buffers of the stream passed as argument by reading the ROI field.
-* \param stream the target DSP stream.
-* \return the cropped DSP stream.
-* \sa dsp_stream_new
+* \param stream The stream that will be cropped in-place
 */
 DLL_EXPORT void dsp_stream_crop(dsp_stream_p stream);
 
-/*@}*/
+/**
+* \brief Rotate a stream around an axis and offset
+* \param stream The stream that will be rotated in-place
+*/
+DLL_EXPORT void dsp_stream_rotate(dsp_stream_p stream);
+
+/**
+* \brief Traslate a stream
+* \param stream The stream that will be translated in-place
+*/
+DLL_EXPORT void dsp_stream_translate(dsp_stream_p stream);
+
+/**
+* \brief Scale a stream
+* \param stream The stream that will be scaled in-place
+*/
+DLL_EXPORT void dsp_stream_scale(dsp_stream_p stream);
+
+/**@}*/
 /**
  * \defgroup dsp_SignalGen DSP API Signal generation functions
 */
-/*@{*/
+/**@{*/
 
 /**
 * \brief Generate white noise
@@ -1175,66 +1234,16 @@ DLL_EXPORT void dsp_modulation_frequency(dsp_stream_p stream, double samplefreq,
 */
 DLL_EXPORT void dsp_modulation_amplitude(dsp_stream_p stream, double samplefreq, double freq);
 
+/**@}*/
 /**
-* \brief Find stars into the stream
-* \param stream The stream containing stars
-* \param levels The level of thresholding
-* \param min_size Minimum stellar size
-* \param threshold Intensity treshold
-* \param matrix The star shape
-* \return The new dsp_stream_p structure pointer
+ * \defgroup dsp_FileManagement DSP API File read/write functions
 */
-DLL_EXPORT int dsp_align_find_stars(dsp_stream_p stream, int levels, int min_size, float threshold, dsp_stream_p matrix);
-
-/**
-* \brief Limit search area to the radius around the first n stars and store those streams as children of the stream to be aligned
-* \param reference The reference solved stream
-* \param to_align The stream to be aligned
-* \param n Stars count limit
-* \param radius The search area
-* \return The number of streams cropped and added
-*/
-DLL_EXPORT int dsp_align_crop_limit(dsp_stream_p reference, dsp_stream_p to_align, int n, int radius);
-
-/**
-* \brief Find offsets between 2 streams and extract align informations
-* \param stream1 The first stream
-* \param stream2 The second stream
-* \param max_stars The maximum stars count allowed
-* \param precision The precision used for comparison
-* \param start_star Start compare from the start_star brigher star
-* \return The new dsp_align_info structure pointer
-*/
-DLL_EXPORT int dsp_align_get_offset(dsp_stream_p stream1, dsp_stream_p stream, double decimals, int delta_info,
-                                    double target_score);
-
-/**
-* \brief Rotate a stream around an axis and offset
-* \param stream The stream that need rotation
-* \param info The dsp_align_info structure pointer containing the rotation informations
-* \return The new dsp_stream_p structure pointer
-*/
-DLL_EXPORT void dsp_stream_rotate(dsp_stream_p stream);
-
-/**
-* \brief Traslate a stream
-* \param stream The stream that need traslation
-* \param info The dsp_align_info structure pointer containing the traslation informations
-* \return The new dsp_stream_p structure pointer
-*/
-DLL_EXPORT void dsp_stream_translate(dsp_stream_p stream);
-
-/**
-* \brief Scale a stream
-* \param stream The stream that need scaling
-* \param info The dsp_align_info structure pointer containing the scaling informations
-* \return The new dsp_stream_p structure pointer
-*/
-DLL_EXPORT void dsp_stream_scale(dsp_stream_p stream);
+/**@{*/
 
 /**
 * \brief Read a FITS file and fill a dsp_stream_p with its content
 * \param filename the file name.
+* \param channels will be filled with the number of components
 * \param stretch 1 if the buffer intensities have to be stretched
 * \return The new dsp_stream_p structure pointer
 */
@@ -1298,8 +1307,8 @@ DLL_EXPORT dsp_stream_p* dsp_file_read_png(char *filename, int *channels, int st
 * \brief Write the components dsp_stream_p array into a PNG file,
 * \param filename the file name.
 * \param components the number of streams in the array to be used as components 1 or 3.
-* \param quality the compression of the output PNG 0-9.
-* \param stream the input stream to be saved
+* \param compression the compression of the output PNG 0-9.
+* \param stream the input stream array to be saved
 */
 DLL_EXPORT void dsp_file_write_png_composite(char *filename, int components, int compression, dsp_stream_p* stream);
 
@@ -1355,11 +1364,10 @@ DLL_EXPORT void dsp_buffer_components_to_rgb(dsp_stream_p *stream, void* rgb, in
 
 /**
 * \brief Convert a component dsp_stream_p array into a bayer dsp_t array
-* \param stream the component dsp_stream_p array
-* \param bayer the output buffer
+* \param src the component dsp_stream_p array
 * \param red the red offset within the bayer quad
 * \param width the width of the output array
-* \param width the height of the output array
+* \param height the height of the output array
 * \return The new dsp_stream_p array
 */
 DLL_EXPORT dsp_t* dsp_file_composite_2_bayer(dsp_stream_p *src, int red, int width, int height);
@@ -1383,8 +1391,8 @@ DLL_EXPORT void dsp_file_write_fits_bayer(char *filename, int components, int bp
 */
 DLL_EXPORT dsp_t* dsp_file_bayer_2_composite(dsp_t *src, int red, int width, int height);
 
-/*@}*/
-/*@}*/
+/**@}*/
+/**@}*/
 
 #ifdef  __cplusplus
 }
