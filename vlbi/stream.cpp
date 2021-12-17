@@ -208,15 +208,15 @@ static void* fillplane(void *arg)
                 {
                     while(pthread_mutex_trylock(&mutex))
                         usleep(10);
-                    parent->buf[idx] += val;
+                    parent->buf[idx] = val;
                     pthread_mutex_unlock(&mutex);
                 }
                 e = s;
+                fprintf(stderr, "\r%.3lfs %.3lf %d  ", (time - st), (time - st) * 100.0 / (et - st - tau), i);
             }
         }
         s = l + 1;
         i = s - e;
-        fprintf(stderr, "\r%.3lfs %.3lf %d  ", (time - st), (time - st) * 100.0 / (et - st - tau), i);
     }
     return nullptr;
 }
