@@ -1,20 +1,21 @@
 /*
- *   libDSPAU - a digital signal processing library for astronoms usage
- *   Copyright (C) 2017-2021  Ilia Platone <info@iliaplatone.com>
- *
- *   This program is free software: you can redistribute it and/or modify
- *   it under the terms of the GNU General Public License as published by
- *   the Free Software Foundation, either version 3 of the License, or
- *   (at your option) any later version.
- *
- *   This program is distributed in the hope that it will be useful,
- *   but WITHOUT ANY WARRANTY; without even the implied warranty of
- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *   GNU General Public License for more details.
- *
- *   You should have received a copy of the GNU General Public License
- *   along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
+*   DSP API - a digital signal processing library for astronomy usage
+*   Copyright © 2017-2022  Ilia Platone
+*
+*   This program is free software; you can redistribute it and/or
+*   modify it under the terms of the GNU Lesser General Public
+*   License as published by the Free Software Foundation; either
+*   version 3 of the License, or (at your option) any later version.
+*
+*   This program is distributed in the hope that it will be useful,
+*   but WITHOUT ANY WARRANTY; without even the implied warranty of
+*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+*   Lesser General Public License for more details.
+*
+*   You should have received a copy of the GNU Lesser General Public License
+*   along with this program; if not, write to the Free Software Foundation,
+*   Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+*/
 
 #include "dsp.h"
 #include <fftw3.h>
@@ -29,7 +30,7 @@ static void dsp_fourier_dft_phase(dsp_stream_p stream)
     stream->phase->buf = dsp_fourier_complex_array_get_phase(stream->dft, stream->len);
 }
 
-static void dsp_fourier_2dsp(dsp_stream_p stream)
+void dsp_fourier_2dsp(dsp_stream_p stream)
 {
     int x, y;
     fftw_complex *dft = (fftw_complex*)malloc(sizeof(fftw_complex) * stream->len);
@@ -52,7 +53,7 @@ static void dsp_fourier_2dsp(dsp_stream_p stream)
     dsp_buffer_shift(stream->phase);
 }
 
-static void dsp_fourier_2fftw(dsp_stream_p stream)
+void dsp_fourier_2fftw(dsp_stream_p stream)
 {
     int x, y;
     dsp_buffer_shift(stream->magnitude);
@@ -95,9 +96,12 @@ double* dsp_fourier_complex_array_get_phase(dsp_complex in, int len)
             double real = in.complex[i].real;
             double imaginary = in.complex[i].imaginary;
             double mag = sqrt(pow(real, 2)+pow(imaginary, 2));
-            double rad = acos (imaginary / mag);
-            if(real < 0 && rad != 0)
-                rad = M_PI*2-rad;
+            double rad = 0.0;
+            if(mag > 0.0) {
+                rad = acos (imaginary / (mag > 0.0 ? mag : 1.0));
+                if(real < 0 && rad != 0)
+                    rad = M_PI*2-rad;
+            }
             out [i] = rad;
         }
     }
