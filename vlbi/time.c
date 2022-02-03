@@ -1,19 +1,19 @@
 /*  OpenVLBI - Open Source Very Long Baseline Interferometry
-    Copyright © 2017-2021  Ilia Platone
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <http://www.gnu.org/licenses/>.
-
+*   Copyright © 2017-2022  Ilia Platone
+*
+*   This program is free software; you can redistribute it and/or
+*   modify it under the terms of the GNU Lesser General Public
+*   License as published by the Free Software Foundation; either
+*   version 3 of the License, or (at your option) any later version.
+*
+*   This program is distributed in the hope that it will be useful,
+*   but WITHOUT ANY WARRANTY; without even the implied warranty of
+*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+*   Lesser General Public License for more details.
+*
+*   You should have received a copy of the GNU Lesser General Public License
+*   along with this program; if not, write to the Free Software Foundation,
+*   Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
 #include <vlbi.h>
@@ -61,18 +61,21 @@ timespec_t vlbi_time_J2000time_to_timespec(double secs)
     return ret;
 }
 
-timespec_t vlbi_time_string_to_timespec(char *time)
+timespec_t vlbi_time_string_to_timespec(const char *time)
 {
-    time[4] = 0;
-    time[7] = 0;
-    time[10] = 0;
-    time[13] = 0;
-    time[16] = 0;
-    int Y = (int)atoi(time);
-    int M = (int)atoi(&time[5]);
-    int D = (int)atoi(&time[8]);
-    int H = (int)atoi(&time[11]);
-    int m = (int)atoi(&time[14]);
-    double s = (double)atof(&time[17]);
+    char *timestr = (char *)malloc(strlen(time)+1);
+    strcpy(timestr, time);
+    timestr[4] = 0;
+    timestr[7] = 0;
+    timestr[10] = 0;
+    timestr[13] = 0;
+    timestr[16] = 0;
+    int Y = (int)atoi(timestr);
+    int M = (int)atoi(&timestr[5]);
+    int D = (int)atoi(&timestr[8]);
+    int H = (int)atoi(&timestr[11]);
+    int m = (int)atoi(&timestr[14]);
+    double s = (double)atof(&timestr[17]);
+    free(timestr);
     return vlbi_time_mktimespec(Y, M, D, H, m, floor(s), (s-floor(s))*100000000.0);
 }

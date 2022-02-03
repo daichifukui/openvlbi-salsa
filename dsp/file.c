@@ -1,20 +1,21 @@
 /*
- *   libDSPAU - a digital signal processing library for astronoms usage
- *   Copyright (C) 2017-2021  Ilia Platone <info@iliaplatone.com>
- *
- *   This program is free software: you can redistribute it and/or modify
- *   it under the terms of the GNU General Public License as published by
- *   the Free Software Foundation, either version 3 of the License, or
- *   (at your option) any later version.
- *
- *   This program is distributed in the hope that it will be useful,
- *   but WITHOUT ANY WARRANTY; without even the implied warranty of
- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *   GNU General Public License for more details.
- *
- *   You should have received a copy of the GNU General Public License
- *   along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
+*   DSP API - a digital signal processing library for astronomy usage
+*   Copyright © 2017-2022  Ilia Platone
+*
+*   This program is free software; you can redistribute it and/or
+*   modify it under the terms of the GNU Lesser General Public
+*   License as published by the Free Software Foundation; either
+*   version 3 of the License, or (at your option) any later version.
+*
+*   This program is distributed in the hope that it will be useful,
+*   but WITHOUT ANY WARRANTY; without even the implied warranty of
+*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+*   Lesser General Public License for more details.
+*
+*   You should have received a copy of the GNU Lesser General Public License
+*   along with this program; if not, write to the Free Software Foundation,
+*   Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+*/
 
 #include "dsp.h"
 #include <fitsio.h>
@@ -24,7 +25,7 @@
 #include <jpeglib.h>
 #include <png.h>
 
-dsp_stream_p* dsp_file_read_fits(char *filename, int *channels, int stretch)
+dsp_stream_p* dsp_file_read_fits(const char* filename, int *channels, int stretch)
 {
     fitsfile *fptr;
     int bpp = 16;
@@ -162,7 +163,7 @@ fail:
     return NULL;
 }
 
-void dsp_file_write_fits(char *filename, int bpp, dsp_stream_p stream)
+void dsp_file_write_fits(const char* filename, int bpp, dsp_stream_p stream)
 {
     dsp_stream_p tmp = dsp_stream_copy(stream);
     int img_type  = USHORT_IMG;
@@ -265,7 +266,7 @@ fail:
     free (buf);
 }
 
-void dsp_file_write_fits_composite(char *filename, int components, int bpp, dsp_stream_p* stream)
+void dsp_file_write_fits_composite(const char* filename, int components, int bpp, dsp_stream_p* stream)
 {
     int x;
     dsp_stream_p tmp = stream[components];
@@ -374,7 +375,7 @@ fail_fptr:
 }
 
 
-void dsp_file_write_fits_bayer(char *filename, int components, int bpp, dsp_stream_p* stream)
+void dsp_file_write_fits_bayer(const char* filename, int components, int bpp, dsp_stream_p* stream)
 {
     int red = 0;
     int x;
@@ -515,7 +516,7 @@ fail_fptr:
     free(naxes);
     free (data);
 }
-dsp_stream_p* dsp_file_read_jpeg(char *filename, int *channels, int stretch)
+dsp_stream_p* dsp_file_read_jpeg(const char* filename, int *channels, int stretch)
 {
     int width, height;
     int components;
@@ -553,7 +554,7 @@ dsp_stream_p* dsp_file_read_jpeg(char *filename, int *channels, int stretch)
     return dsp_buffer_rgb_to_components(buf, 2, (int[]){width, height}, components, bpp, stretch);
 }
 
-void dsp_file_write_jpeg(char *filename, int quality, dsp_stream_p stream)
+void dsp_file_write_jpeg(const char* filename, int quality, dsp_stream_p stream)
 {
     int width = stream->sizes[0];
     int height = stream->sizes[1];
@@ -604,7 +605,7 @@ void dsp_file_write_jpeg(char *filename, int quality, dsp_stream_p stream)
     jpeg_destroy_compress(&cinfo);
 }
 
-void dsp_file_write_jpeg_composite(char *filename, int components, int quality, dsp_stream_p* stream)
+void dsp_file_write_jpeg_composite(const char* filename, int components, int quality, dsp_stream_p* stream)
 {
     int bpp = 8;
     unsigned int row_stride;
@@ -649,7 +650,7 @@ void dsp_file_write_jpeg_composite(char *filename, int components, int quality, 
     free(buf);
 }
 
-dsp_stream_p* dsp_file_read_png(char *filename, int *channels, int stretch)
+dsp_stream_p* dsp_file_read_png(const char* filename, int *channels, int stretch)
 {
     int width, height;
     int components;
@@ -706,7 +707,7 @@ dsp_stream_p* dsp_file_read_png(char *filename, int *channels, int stretch)
     return dsp_buffer_rgb_to_components(buf, 2, (int[]){width, height}, components, bpp, stretch);
 }
 
-void dsp_file_write_png_composite(char *filename, int components, int compression, dsp_stream_p* stream)
+void dsp_file_write_png_composite(const char* filename, int components, int compression, dsp_stream_p* stream)
 {
     int bpp = 16;
     unsigned int row_stride;
