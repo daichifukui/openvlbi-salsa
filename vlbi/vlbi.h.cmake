@@ -175,37 +175,37 @@ typedef struct timespec timespec_t;
 
 #ifndef sinpsin
 ///Sum two sine
-#define sinpsin(r1, r2) (2.0*sin((r1+r2)/2.0)*cos((r1-r2)/2.0))
+#define sinpsin(s1, s2) (2.0*sin((asin(s1)+asin(s2))/2.0)*cos((asin(s1)-asin(s2))/2.0))
 #endif
 
 #ifndef sinmsin
 ///Subtract a sine from a sine
-#define sinmsin(r1, r2) (2.0*cos((r1+r2)/2.0)*sin((r1-r2)/2.0))
+#define sinmsin(s1, s2) (2.0*cos((asin(s1)+asin(s2))/2.0)*sin((asin(s1)-asin(s2))/2.0))
 #endif
 
 #ifndef cospcos
 ///Sum two cosine
-#define cospcos(r1, r2) (2.0*cos((r1+r2)/2.0)*cos((r1-r2)/2.0))
+#define cospcos(c1, c2) (2.0*cos((acos(s1)+acos(s2))/2.0)*cos((acos(s1)-acos(s2))/2.0))
 #endif
 
 #ifndef cosmcos
 ///Subtract a cosine from a cosine
-#define cosmcos(r1, r2) (-2.0*sin((r1+r2)/2.0)*sin((r1-r2)/2.0))
+#define cosmcos(c1, c2) (2.0*sin((acos(s1)+acos(s2))/2.0)*sin((acos(s1)-acos(s2))/2.0))
 #endif
 
 #ifndef sinxsin
 ///Multiply a sine to a sine
-#define sinxsin(r1, r2) ((cos(r1-r2)-cos(r1+r2))/2.0)
+#define sinxsin(s1, s2) ((cos(asin(s1)-asin(s2))-cos(asin(s1)+asin(s2)))/2.0)
 #endif
 
 #ifndef cosxcos
 ///Multiply a cosine to a cosine
-#define cosxcos(r1, r2) ((cos(r1+r2)+cos(r1-r2))/2.0)
+#define cosxcos(c1, c2) ((cos(acos(s1)+acos(s2))+cos(acos(s1)-acos(s2)))/2.0)
 #endif
 
 #ifndef sinxcos
 ///Multiply a sine to a cosine
-#define sinxcos(r1, r2) ((sin(r1+r2)+sin(r1-r2))/2.0)
+#define sinxcos(s, c) ((sin(asin(s)+acos(c))+sin(asin(s)-acos(c)))/2.0)
 #endif
 
 #ifndef sin2cos
@@ -420,8 +420,6 @@ typedef struct timespec timespec_t;
 */
 #define AS2RAD(as) (as / RAD_AS);
 #endif
-///reference means speed (radiation speed, to calculate wavelengths, delays) defaults as LIGHTSPEED
-extern double SPEED_MEAN;
 
 /**
 * \brief A placeholder delegate that simply multiplies the values received from vlbi_get_uv_plot
@@ -487,8 +485,6 @@ inline double vlbi_phase_correlator_delegate(double x, double y) {
     return sinxsin(x, y);
 }
 
-///The maximum number of threads allowed
-extern unsigned long int MAX_THREADS;
 /**\}*/
 /**
  * \defgroup VLBI_Functions Core VLBI functions
@@ -500,7 +496,7 @@ extern unsigned long int MAX_THREADS;
 * \param value if greater than 1, set a maximum number of threads allowed
 * \return The current or new number of threads allowed during runtime
 */
-inline unsigned long int vlbi_max_threads(unsigned long value) { if(value>0) { MAX_THREADS = value; DSP_MAX_THREADS = value; } return MAX_THREADS; }
+DLL_EXPORT unsigned long int vlbi_max_threads(unsigned long value);
 
 /**
 * \brief Print the current version of OpenVLBI.
@@ -592,6 +588,15 @@ DLL_EXPORT int vlbi_get_baselines(void *ctx, vlbi_baseline** baselines);
 * \param len The length of the buffer
 */
 DLL_EXPORT void vlbi_set_baseline_buffer(void *ctx, const char *node1, const char *node2, fftw_complex *buffer, int len);
+
+/**
+* \brief Obtain the baseline dsp_stream  structure with complex visibility data.
+* \param ctx The OpenVLBI context
+* \param node1 The name of the first node
+* \param node2 The name of the second node
+* \return The dsp_stream structure pointer containing the visibility data
+*/
+DLL_EXPORT dsp_stream_p vlbi_get_baseline_stream(void *ctx, const char *node1, const char *node2);
 
 /**
 * \brief Set the location of the reference station.
@@ -865,6 +870,13 @@ DLL_EXPORT timespec_t vlbi_time_J2000time_to_timespec(double secs_since_J2000);
 /**\{*/
 
 /**
+ * \brief Obtain or set the reference constant speed of the radiation to measure
+ * \param speed The speed constant value (Light meters per second for example)
+ * \return if speed is less or equal to zero, return the last set or default value, otherwise the value just passed as argument
+*/
+DLL_EXPORT double vlbi_astro_mean_speed(double speed);
+
+/**
  * \brief Obtain the altitude and azimuth coordinate of a celestial coordinate at a specific time
  * \param J2000time Current time offset in seconds from J2000
  * \param Ra Right ascension coordinate of the object
@@ -905,6 +917,7 @@ DLL_EXPORT dsp_stream_p vlbi_astro_load_spectrum(char *filename);
  * \brief Load a spectrum file catalog
  * \param path The path of the folder containing index.txt
  * \param catalog A pointer to an array of dsp_stream_p to be allocated and filled
+ * \param catalog_size The catalog number of elements passed by reference
  * \return The number of spectra correctly parsed
  */
 DLL_EXPORT int vlbi_astro_load_spectra_catalog(char *path, dsp_stream_p **catalog, int *catalog_size);

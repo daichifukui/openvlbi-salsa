@@ -27,11 +27,12 @@ extern "C" {
 #define DLL_EXPORT extern
 #endif
 
-#ifndef _WIN32
+#ifdef __linux__
 #include <endian.h>
 #else
-#define __bswap_16(a) htons(a)
-#define __bswap_32(a) ntohl(a)
+#define __bswap_16(a) __builtin_bswap16(a)
+#define __bswap_32(a) __builtin_bswap32(a)
+#define __bswap_64(a) __builtin_bswap64(a)
 #endif
 #include <stdio.h>
 #include <stdlib.h>
@@ -43,8 +44,6 @@ extern "C" {
 #include <assert.h>
 #include <pthread.h>
 #include <fftw3.h>
-#include <fits_extensions.h>
-
 
 /**
  * \defgroup DSP Digital Signal Processing API
@@ -62,7 +61,6 @@ extern "C" {
 * \copyright GNU Lesser GPL3 Public License.
 */
 /**\{*/
-
 /**
  * \defgroup DSP_Defines DSP API defines
 */
@@ -72,16 +70,39 @@ extern "C" {
 #define dsp_t_max 255
 #define dsp_t_min -dsp_t_max
 
-extern int DSP_MAX_THREADS;
+/**
+* \brief get/set the maximum number of threads allowed
+* \param value if greater than 1, set a maximum number of threads allowed
+* \return The current or new number of threads allowed during runtime
+*/
+DLL_EXPORT unsigned long int dsp_max_threads(unsigned long value);
 
-extern int dsp_debug;
 #ifndef DSP_DEBUG
 #define DSP_DEBUG
+/**
+* \brief set the debug level
+* \param value the debug level
+*/
+DLL_EXPORT void dsp_set_debug_level(int value);
+/**
+* \brief get the debug level
+* \return The current debug level
+*/
+DLL_EXPORT int dsp_get_debug_level();
+/**
+* \brief set the application name
+* \param value the application name to be printed on logs
+*/
+DLL_EXPORT void dsp_set_app_name(char* name);
+/**
+* \brief get the application name
+* \return The current application name printed on logs
+*/
+DLL_EXPORT char* dsp_get_app_name();
 #define DSP_DEBUG_INFO 0
 #define DSP_DEBUG_ERROR 1
 #define DSP_DEBUG_WARNING 2
 #define DSP_DEBUG_DEBUG 3
-extern char* dsp_app_name;
 #define pdbg(x, ...) ({ \
 char str[500]; \
 struct timespec ts; \
@@ -103,12 +124,12 @@ switch(x) { \
     sprintf(&str[strlen(str)], "INFO]"); \
         break; \
 } \
-if(dsp_app_name != NULL) \
-    sprintf(&str[strlen(str)], "[%s]", dsp_app_name); \
+if(dsp_get_app_name() != NULL) \
+    sprintf(&str[strlen(str)], "[%s]", dsp_get_app_name()); \
 sprintf(&str[strlen(str)], " "); \
 sprintf(&str[strlen(str)], __VA_ARGS__); \
 if(x==DSP_DEBUG_INFO)fprintf(stdout, "%s", str); \
-else if(x<=dsp_debug)fprintf(stderr, "%s", str); \
+else if(x<=dsp_get_debug_level())fprintf(stderr, "%s", str); \
 })
 #define pinfo(...) pdbg(DSP_DEBUG_INFO, __VA_ARGS__)
 #define perr(...) pdbg(DSP_DEBUG_ERROR, __VA_ARGS__)
@@ -1154,6 +1175,16 @@ DLL_EXPORT void dsp_stream_del_child(dsp_stream_p stream, int n);
 DLL_EXPORT void dsp_stream_add_dim(dsp_stream_p stream, int len);
 
 /**
+* \brief Set a dimension size to a DSP stream
+* \param stream the target DSP stream.
+* \param dim the index of the dimension to modify
+* \param len the size of the dimension to modify
+* \sa dsp_stream_new
+* \sa dsp_stream_add_dim
+*/
+DLL_EXPORT void dsp_stream_set_dim(dsp_stream_p stream, int dim, int size);
+
+/**
 * \brief Remove the dimension with index n to a DSP stream
 * \param stream the target DSP stream.
 * \param n the index of the dimension to remove
@@ -1474,7 +1505,8 @@ DLL_EXPORT int dsp_qsort_star_diameter_asc (const void *arg1, const void *arg2);
 DLL_EXPORT int dsp_qsort_star_diameter_desc (const void *arg1, const void *arg2);
 
 /**\}*/
-/**\}*/
+/// \defgroup dsp_FitsExtensions
+#include <fits_extensions.h>
 
 #ifdef  __cplusplus
 }
