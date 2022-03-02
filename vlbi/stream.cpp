@@ -28,6 +28,17 @@
 static pthread_mutex_t mutex;
 static pthread_mutexattr_t mutexattr;
 static bool mutex_initialized = false;
+static unsigned long MAX_THREADS = 1;
+
+unsigned long int vlbi_max_threads(unsigned long value)
+{
+    if(value > 0)
+    {
+        MAX_THREADS = value;
+        dsp_max_threads(value);
+    }
+    return MAX_THREADS;
+}
 
 static void init_mutex()
 {
@@ -44,51 +55,11 @@ static void destroy_mutex()
     mutex_initialized = false;
 }
 
-unsigned long int MAX_THREADS = DSP_MAX_THREADS;
-
 static NodeCollection *vlbi_nodes = new NodeCollection();
-
-typedef struct _vlbi_thread_t
-{
-    void *(*__start_routine) (void *);
-    void* arg;
-    int* thread_cnt;
-    pthread_t th;
-} vlbi_thread_t;
 
 const char* vlbi_get_version()
 {
     return VLBI_VERSION_STRING;
-}
-
-static void vlbi_wait_threads(int *thread_cnt)
-{
-    while(((int)*thread_cnt) > 0)
-    {
-        usleep(100000);
-    }
-}
-
-static void* vlbi_thread_func(void* arg)
-{
-    vlbi_thread_t *t = ((vlbi_thread_t*)arg);
-    *t->thread_cnt = *t->thread_cnt + 1;
-    t->__start_routine(t->arg);
-    *t->thread_cnt = *t->thread_cnt - 1;
-    free(t);
-    return nullptr;
-}
-
-static void vlbi_start_thread(void *(*__start_routine) (void *), void *arg, int *thread_cnt)
-{
-    vlbi_thread_t *t = (vlbi_thread_t*)malloc(sizeof(vlbi_thread_t));
-    memset(t, 0, sizeof(vlbi_thread_t));
-    t->__start_routine = __start_routine;
-    t->arg = arg;
-    t->thread_cnt = thread_cnt;
-
-    usleep(100000);
-    pthread_create(&t->th, nullptr, &vlbi_thread_func, t);
 }
 
 static double getDelay(double time, NodeCollection *nodes, VLBINode *n1, VLBINode *n2, double Ra, double Dec,
@@ -146,13 +117,21 @@ static void* fillplane(void *arg)
         NodeCollection *nodes;
         bool moving_baseline;
         bool nodelay;
+        int *nthreads;
     };
+    if(arg == nullptr)return nullptr;
     args *argument = (args*)arg;
+    double stack = (*argument->nthreads);
     VLBIBaseline *b = argument->b;
+    if(b == nullptr)return nullptr;
     bool moving_baseline = argument->moving_baseline;
     bool nodelay = argument->nodelay;
     NodeCollection *nodes = argument->nodes;
-    dsp_stream_p parent = nodes->getBaselines()->getStream();
+    if(nodes == nullptr)return nullptr;
+    BaselineCollection *baselines = nodes->getBaselines();
+    if(baselines == nullptr)return nullptr;
+    dsp_stream_p parent = baselines->getStream();
+    if(parent == nullptr)return nullptr;
     int u = parent->sizes[0];
     int v = parent->sizes[1];
     double st = b->getStartTime();
@@ -205,8 +184,8 @@ static void* fillplane(void *arg)
                 if(mutex_initialized)
                 {
                     while(pthread_mutex_trylock(&mutex))
-                        usleep(10);
-                    parent->buf[idx] = val;
+                        usleep(100);
+                    parent->buf[idx] = (parent->buf[idx]+val/stack)/(stack+1);
                     pthread_mutex_unlock(&mutex);
                 }
                 e = s;
@@ -216,11 +195,13 @@ static void* fillplane(void *arg)
         s = l + 1;
         i = s - e;
     }
+    (*argument->nthreads)--;
     return nullptr;
 }
 
 void* vlbi_init()
 {
+    init_mutex();
     return new NodeCollection();
 }
 
@@ -229,6 +210,7 @@ void vlbi_exit(void* ctx)
     NodeCollection *nodes = (NodeCollection*)ctx;
     nodes->~NodeCollection();
     nodes = nullptr;
+    destroy_mutex();
 }
 
 void vlbi_set_location(void *ctx, double lat, double lon, double el)
@@ -306,17 +288,24 @@ dsp_stream_p vlbi_get_model(void *ctx, const char *name)
 {
     NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
     dsp_stream_p model = nodes->getModels()->Get(name);
-    dsp_buffer_stretch(model->buf, model->len, 0.0, dsp_t_max);
-    return model;
+    if(model != nullptr)
+    {
+        dsp_buffer_stretch(model->buf, model->len, 0.0, dsp_t_max);
+        return model;
+    }
+    return nullptr;
 }
 
 void vlbi_del_model(void *ctx, const char *name)
 {
     NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
     dsp_stream_p model = nodes->getModels()->Get(name);
-    nodes->getModels()->Remove(model);
-    dsp_stream_free_buffer(model);
-    dsp_stream_free(model);
+    if(model != nullptr)
+    {
+        nodes->getModels()->Remove(model);
+        dsp_stream_free_buffer(model);
+        dsp_stream_free(model);
+    }
 }
 
 int vlbi_get_baselines(void *ctx, vlbi_baseline** output)
@@ -366,12 +355,20 @@ void vlbi_set_baseline_buffer(void *ctx, const char *node1, const char *node2, f
     char name[150];
     sprintf(name, "%s_%s", node1, node2);
     VLBIBaseline *b = nodes->getBaselines()->Get(name);
-    b->getStream()->sizes[0] = len;
-    b->getStream()->len = len;
-    dsp_stream_alloc_buffer(b->getStream(), b->getStream()->len);
-    dsp_buffer_copy(((double*)buffer), b->getStream()->dft.buf, len);
+    dsp_stream_set_dim(b->getStream(), 0, len);
+    dsp_stream_alloc_buffer(b->getStream(), len);
+    b->getStream()->dft.fftw = buffer;
     dsp_fourier_2dsp(b->getStream());
     b->Lock();
+}
+
+dsp_stream_p vlbi_get_baseline_stream(void *ctx, const char *node1, const char *node2)
+{
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    char name[150];
+    sprintf(name, "%s_%s", node1, node2);
+    VLBIBaseline *b = nodes->getBaselines()->Get(name);
+    return b->getStream();
 }
 
 void vlbi_get_uv_plot(vlbi_context ctx, const char *name, int u, int v, double *target, double freq, double sr, int nodelay,
@@ -379,8 +376,10 @@ void vlbi_get_uv_plot(vlbi_context ctx, const char *name, int u, int v, double *
 {
     pfunc;
     NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    if(nodes == nullptr)return;
     pgarb("%d nodes, %d baselines\n", nodes->Count, nodes->Count * (nodes->Count - 1) / 2);
     BaselineCollection *baselines = nodes->getBaselines();
+    if(baselines == nullptr)return;
     baselines->setWidth(u);
     baselines->setHeight(v);
     baselines->SetFrequency(freq);
@@ -388,29 +387,38 @@ void vlbi_get_uv_plot(vlbi_context ctx, const char *name, int u, int v, double *
     baselines->setRa(target[0]);
     baselines->setDec(target[1]);
     dsp_stream_p parent = baselines->getStream();
+    if(parent == nullptr)return;
     parent->child_count = 0;
     pgarb("%d nodes\n%d baselines\n", nodes->Count, baselines->Count);
     baselines->SetDelegate(delegate);
-    init_mutex();
+    pthread_t *threads = (pthread_t*)malloc(sizeof(pthread_t) * baselines->Count);
+    int threads_running = 0;
+    int max_threads = (int)vlbi_max_threads(0);
     for(int i = 0; i < baselines->Count; i++)
     {
         VLBIBaseline *b = baselines->At(i);
+        if(b == nullptr)continue;
         struct args
         {
             VLBIBaseline *b;
             NodeCollection *nodes;
             bool moving_baseline;
             bool nodelay;
+            int *nthreads;
         };
         args argument;
         argument.b = b;
         argument.nodes = nodes;
         argument.moving_baseline = moving_baseline;
         argument.nodelay = nodelay;
-        vlbi_start_thread(fillplane, &argument, &parent->child_count);
+        argument.nthreads = &threads_running;
+        while(threads_running > max_threads - 1)
+            usleep(100);
+        threads_running++;
+        pthread_create(&threads[i], nullptr, fillplane, &argument);
     }
-    vlbi_wait_threads(&parent->child_count);
-    destroy_mutex();
+    while(threads_running > 0)
+        usleep(10000);
     pgarb("aperture synthesis plotting completed\n");
     vlbi_add_model(ctx, parent, name);
 }
@@ -427,9 +435,12 @@ void vlbi_get_ifft(vlbi_context ctx, const char *name, const char *magnitude, co
             d++;
     if(mag->dims == d)
     {
-        dsp_buffer_stretch(phi->buf, phi->len, 0, M_PI * 2.0);
+        dsp_buffer_stretch(phi->buf, phi->len, 0, PI * 2.0);
         dsp_buffer_stretch(mag->buf, mag->len, 0, dsp_t_max);
-        dsp_stream_p ifft = dsp_stream_copy(mag);
+
+        dsp_stream_p ifft = vlbi_get_model(ctx, name);
+        if(ifft == nullptr)
+            ifft = dsp_stream_copy(mag);
         ifft->phase = phi;
         ifft->magnitude = mag;
         dsp_fourier_idft(ifft);
@@ -488,9 +499,9 @@ void vlbi_add_model_from_png(void *ctx, char *filename, const char *name)
     file = dsp_file_read_png(filename, &channels, 0);
     if(file != nullptr)
     {
-        nodes->getModels()->Add(dsp_stream_copy(file[channels]), name);
         for(int c = 0; c < channels; c++)
         {
+            vlbi_add_model(nodes, dsp_stream_copy(file[channels]), name);
             dsp_stream_free_buffer(file[c]);
             dsp_stream_free(file[c]);
         }
@@ -507,9 +518,9 @@ void vlbi_add_model_from_jpeg(void *ctx, char *filename, const char *name)
     file = dsp_file_read_jpeg(filename, &channels, 0);
     if(file != nullptr)
     {
-        nodes->getModels()->Add(dsp_stream_copy(file[channels]), name);
         for(int c = 0; c < channels; c++)
         {
+            vlbi_add_model(nodes, dsp_stream_copy(file[channels]), name);
             dsp_stream_free_buffer(file[c]);
             dsp_stream_free(file[c]);
         }
@@ -526,9 +537,9 @@ void vlbi_add_model_from_fits(void *ctx, char *filename, const char *name)
     file = dsp_file_read_fits(filename, &channels, 0);
     if(file != nullptr)
     {
-        nodes->getModels()->Add(dsp_stream_copy(file[channels]), name);
         for(int c = 0; c < channels; c++)
         {
+            vlbi_add_model(nodes, dsp_stream_copy(file[channels]), name);
             dsp_stream_free_buffer(file[c]);
             dsp_stream_free(file[c]);
         }
@@ -541,9 +552,9 @@ void vlbi_get_model_to_png(void *ctx, char *filename, const char *name)
     pfunc;
     NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
     int components = 1;
-    dsp_stream_p* file = (dsp_stream_p*)malloc(sizeof(dsp_stream_p) * (size_t)components);
+    dsp_stream_p* file = (dsp_stream_p*)malloc(sizeof(dsp_stream_p) * (size_t)(components+1));
     dsp_stream_p model = nodes->getModels()->Get(name);
-    for(int c = 0; c < components; c++)
+    for(int c = 0; c <= components; c++)
         file[c] = model;
     dsp_file_write_png_composite(filename, components, 9, file);
     free(file);
@@ -554,9 +565,9 @@ void vlbi_get_model_to_jpeg(void *ctx, char *filename, const char *name)
     pfunc;
     NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
     int components = 1;
-    dsp_stream_p* file = (dsp_stream_p*)malloc(sizeof(dsp_stream_p) * (size_t)components);
+    dsp_stream_p* file = (dsp_stream_p*)malloc(sizeof(dsp_stream_p) * (size_t)(components+1));
     dsp_stream_p model = nodes->getModels()->Get(name);
-    for(int c = 0; c < components; c++)
+    for(int c = 0; c <= components; c++)
         file[c] = model;
     dsp_file_write_jpeg_composite(filename, components, 90, file);
     free(file);
@@ -567,9 +578,9 @@ void vlbi_get_model_to_fits(void *ctx, char *filename, const char *name)
     pfunc;
     NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
     int components = 1;
-    dsp_stream_p* file = (dsp_stream_p*)malloc(sizeof(dsp_stream_p) * (size_t)components);
+    dsp_stream_p* file = (dsp_stream_p*)malloc(sizeof(dsp_stream_p) * (size_t)(components+1));
     dsp_stream_p model = nodes->getModels()->Get(name);
-    for(int c = 0; c < components; c++)
+    for(int c = 0; c <= components; c++)
         file[c] = model;
     dsp_file_write_fits_composite(filename, components, 16, file);
     free(file);

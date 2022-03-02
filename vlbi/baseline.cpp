@@ -21,6 +21,8 @@
 VLBIBaseline::VLBIBaseline(VLBINode *node1, VLBINode *node2)
 {
     Stream = dsp_stream_new();
+    Stream->magnitude = dsp_stream_new();
+    Stream->phase = dsp_stream_new();
     dsp_stream_add_dim(getStream(), 1);
     dsp_stream_alloc_buffer(getStream(), getStream()->len);
     Name = (char*)calloc(150, 1);
@@ -42,7 +44,7 @@ double VLBIBaseline::Correlate(double time)
     if(!Locked())
         return 0.0;
     int idx = (time - getStartTime()) / getSampleRate();
-    if(idx > 0 && idx < getStream()->len)
+    if(idx >= 0 && idx < getStream()->len)
         return dsp_correlation_delegate(getNode1()->getStream()->dft.fftw[idx][0], getNode2()->getStream()->dft.fftw[idx][1]);
     return 0.0;
 }
