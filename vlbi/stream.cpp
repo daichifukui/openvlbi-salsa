@@ -231,6 +231,13 @@ void vlbi_add_node(void *ctx, dsp_stream_p stream, const char *name, int geo)
     nodes->Add(new VLBINode(stream, name, nodes->Count, geo == 1));
 }
 
+dsp_stream_p vlbi_get_node(void *ctx, const char *name)
+{
+    pfunc;
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    return nodes->Get(name)->getStream();
+}
+
 int vlbi_get_nodes(void *ctx, vlbi_node** output)
 {
     NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
@@ -355,10 +362,21 @@ void vlbi_set_baseline_buffer(void *ctx, const char *node1, const char *node2, f
     char name[150];
     sprintf(name, "%s_%s", node1, node2);
     VLBIBaseline *b = nodes->getBaselines()->Get(name);
+    if(b == nullptr) return;
     dsp_stream_set_dim(b->getStream(), 0, len);
     dsp_stream_alloc_buffer(b->getStream(), len);
     b->getStream()->dft.fftw = buffer;
-    dsp_fourier_2dsp(b->getStream());
+    b->Lock();
+}
+
+void vlbi_set_baseline_stream(void *ctx, const char *node1, const char *node2, dsp_stream_p stream)
+{
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    char name[150];
+    sprintf(name, "%s_%s", node1, node2);
+    VLBIBaseline *b = nodes->getBaselines()->Get(name);
+    if(b == nullptr) return;
+    b->setStream(stream);
     b->Lock();
 }
 
@@ -368,7 +386,18 @@ dsp_stream_p vlbi_get_baseline_stream(void *ctx, const char *node1, const char *
     char name[150];
     sprintf(name, "%s_%s", node1, node2);
     VLBIBaseline *b = nodes->getBaselines()->Get(name);
+    if(b == nullptr) return nullptr;
     return b->getStream();
+}
+
+void vlbi_unlock_baseline(void *ctx, const char *node1, const char *node2)
+{
+    NodeCollection *nodes = (ctx != nullptr) ? (NodeCollection*)ctx : vlbi_nodes;
+    char name[150];
+    sprintf(name, "%s_%s", node1, node2);
+    VLBIBaseline *b = nodes->getBaselines()->Get(name);
+    if(b == nullptr) return;
+    b->Unlock();
 }
 
 void vlbi_get_uv_plot(vlbi_context ctx, const char *name, int u, int v, double *target, double freq, double sr, int nodelay,

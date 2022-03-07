@@ -39,6 +39,22 @@ class VLBINode
         {
             return Stream;
         }
+        inline void setStream(dsp_stream_p stream)
+        {
+            Stream = stream;
+            if(Stream->magnitude == nullptr) {
+                Stream->magnitude = dsp_stream_copy(Stream);
+                dsp_buffer_set(Stream->magnitude->buf, Stream->magnitude->len, 0.0);
+            }
+            if(Stream->phase == nullptr) {
+                Stream->phase = dsp_stream_copy(Stream);
+                dsp_buffer_set(Stream->phase->buf, Stream->phase->len, 0.0);
+            }
+        }
+        inline void freeStream() {
+            dsp_stream_free_buffer(getStream());
+            dsp_stream_free(getStream());
+        }
 
         inline double* getTarget()
         {
@@ -102,7 +118,8 @@ class VLBINode
         }
         inline void setLocation(int x)
         {
-            setLocation(getStream()->location[x].xyz.x, getStream()->location[x].xyz.y, getStream()->location[x].xyz.z);
+            if(getStream()->len > x)
+                setLocation(getStream()->location[x].xyz.x, getStream()->location[x].xyz.y, getStream()->location[x].xyz.z);
         }
         inline void setLocation(double x_or_lat, double y_or_lon, double z_or_el)
         {
