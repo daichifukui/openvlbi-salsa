@@ -49,7 +49,9 @@ typedef enum
     ///This will fill all baselines projected pixels with ones
     plot_flags_uv_coverage = 2,
     ///This indicates that the nodes are synced already and no delay calculation will be done
-    plot_flags_synced = 4
+    plot_flags_synced = 4,
+    ///This will use a custom visibility delegate
+    plot_flags_custom_delegate = 8,
 } vlbi_plot_flags;
 
 /**
@@ -214,6 +216,22 @@ class Server
         * \param mask The name of the mask model
         */
         void Mask(const char *name, const char *model, const char *mask);
+
+        /**
+        * \brief Stack a model with another model
+        * \param name The name of the new model
+        * \param model1 The name of the first model to be stacked
+        * \param model2 The name of the second model to be stacked
+        */
+        void Stack(const char *name, const char *model1, const char *model2);
+
+        /**
+        * \brief Diff a model with another model
+        * \param name The name of the new model
+        * \param model1 The name of the first model
+        * \param model2 The name of the second model to be subtracted from model1
+        */
+        void Diff(const char *name, const char *model1, const char *model2);
 
         /**
         * \brief Shift a model by its dimension in-place
@@ -383,7 +401,23 @@ class Server
             return output;
         }
 
+        /**
+        * \brief Set the delegate function
+        * \param The new delegate
+        */
+        inline void setDelegate(vlbi_func2_t func)
+        {
+            delegate = func;
+        }
+
+        /**
+        * \brief Get the current delegate function
+        * \return The current delegate
+        */
+        inline vlbi_func2_t getDelegate() { return delegate; }
+
     private:
+        vlbi_func2_t delegate;
         double Ra;
         double Dec;
         double Freq;

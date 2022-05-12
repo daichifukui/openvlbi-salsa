@@ -1,0 +1,4 @@
+usr/include/OpenVLBI/dsp.h
+usr/include/OpenVLBI/*fits*.h
+usr/lib/*/*opendsp.so
+usr/share/cmake-*/Modules/FindDSP.cmake usr/share/cmake

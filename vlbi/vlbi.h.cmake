@@ -225,7 +225,7 @@ typedef struct timespec timespec_t;
 
 #ifndef VLBI_CATALOG_PATH
 ///The path where the catalogs are stored
-#define VLBI_CATALOG_PATH "@CATALOG_DIR@"
+#define VLBI_CATALOG_PATH "@VLBI_CATALOG_PATH@"
 #endif
 
 #ifndef CIRCLE_DEG
@@ -668,9 +668,10 @@ DLL_EXPORT void vlbi_get_offsets(vlbi_context ctx, double J2000Time, const char*
 * \param sr The sampling rate per second. This parameter will be used as meter for the elements of the streams.
 * \param nodelay if 1 no delay calculation should be done. streams entered are already synced.
 * \param moving_baseline if 1 the location field of all the dsp_stream_p is an array of dsp_location for each element of the dsp_stream_p->buf array.
+* \param interrupt If the value pointed by this parameter changes to 1, then abort plotting.
 * \param delegate The delegate function to be executed on each node stream buffer element.
 */
-DLL_EXPORT void vlbi_get_uv_plot(void *ctx, const char *name, int u, int v, double *target, double freq, double sr, int nodelay, int moving_baseline, vlbi_func2_t delegate);
+DLL_EXPORT void vlbi_get_uv_plot(void *ctx, const char *name, int u, int v, double *target, double freq, double sr, int nodelay, int moving_baseline, vlbi_func2_t delegate, int *interrupt);
 
 /**
 * \brief Add a model into the current OpenVLBI context.
@@ -729,6 +730,24 @@ DLL_EXPORT void vlbi_get_fft(vlbi_context ctx, const char *model, const char *ma
 * \param mask The name of the model containing the mask.
 */
 DLL_EXPORT void vlbi_apply_mask(vlbi_context ctx, const char *name, const char *model, const char *mask);
+
+/**
+* \brief Stack two models into a new one.
+* \param ctx The OpenVLBI context
+* \param name The name of the newly created model.
+* \param model1 The name of the first model to stack.
+* \param model2 The name of the second model to stack.
+*/
+DLL_EXPORT void vlbi_stack_models(vlbi_context ctx, const char *name, const char *model1, const char *model2);
+
+/**
+* \brief Diff two models into a new one.
+* \param ctx The OpenVLBI context
+* \param name The name of the newly created model.
+* \param model1 The name of the first model.
+* \param model2 The name of the second model to subtract.
+*/
+DLL_EXPORT void vlbi_diff_models(vlbi_context ctx, const char *name, const char *model1, const char *model2);
 
 /**
 * \brief Shift a model by its dimensions.
