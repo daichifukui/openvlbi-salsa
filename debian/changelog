@@ -1,5 +1,7 @@
 openvlbi (1.22.8-2) UNRELEASED; urgency=medium
 
+  * Use secure URI in Homepage field.
+  * Set upstream metadata fields: Bug-Database, Bug-Submit, Repository,
   * Remove constraints unnecessary since buster:
     + Build-Depends: Drop versioned constraint on cmake.
 
