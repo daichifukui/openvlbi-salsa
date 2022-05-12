@@ -4,7 +4,7 @@ Priority: optional
 Maintainer: Debian Astronomy Team <debian-astro-maintainers@lists.alioth.debian.org>
 Uploaders: Thorsten Alteholz <debian@alteholz.de>
 Build-Depends: debhelper-compat (= 13)
-	, cmake (>= 2.4.7)
+	, cmake
 	, libindi-dev (>= 1.8.8)
 	, zlib1g-dev
 	, libfftw3-dev
