@@ -35,7 +35,7 @@ VLBI::Server::~Server()
     }
 }
 
-static double fillone_delegate(double x, double y)
+static double coverage_delegate(double x, double y)
 {
     (void)x;
     (void)y;
@@ -120,9 +120,12 @@ void VLBI::Server::DelNode(const char *name)
 void VLBI::Server::Plot(const char *name, int flags)
 {
     double coords[3] = { Ra, Dec };
+    if((flags & plot_flags_custom_delegate) == 0) {
+        setDelegate((flags & plot_flags_uv_coverage) != 0 ? coverage_delegate : vlbi_default_delegate);
+    }
     vlbi_get_uv_plot(GetContext(), name, w, h, coords, Freq, SampleRate, (flags & plot_flags_synced) != 0,
                      (flags & plot_flags_moving_baseline) != 0,
-                     (flags & plot_flags_uv_coverage) != 0 ? fillone_delegate : vlbi_default_delegate);
+                     getDelegate(), nullptr);
 }
 
 void VLBI::Server::Idft(const char *model, const char *magnitude, const char *phase)
@@ -133,6 +136,16 @@ void VLBI::Server::Idft(const char *model, const char *magnitude, const char *ph
 void VLBI::Server::Dft(const char *model, const char *magnitude, const char *phase)
 {
     vlbi_get_fft(GetContext(), model, magnitude, phase);
+}
+
+void VLBI::Server::Stack(const char *name, const char *model1, const char *model2)
+{
+    vlbi_stack_models(GetContext(), name, model1, model2);
+}
+
+void VLBI::Server::Diff(const char *name, const char *model1, const char *model2)
+{
+    vlbi_diff_models(GetContext(), name, model1, model2);
 }
 
 void VLBI::Server::Mask(const char *name, const char *model, const char *mask)
@@ -622,7 +635,9 @@ int main(int argc, char** argv)
 {
     int opt;
     dsp_set_app_name(argv[0]);
-    while ((opt = getopt(argc, argv, "t:f:o:")) != -1)
+    dsp_set_stdout(stderr);
+    dsp_set_stderr(stderr);
+    while ((opt = getopt(argc, argv, "t:f:o:v")) != -1)
     {
         switch (opt)
         {
@@ -635,8 +650,11 @@ int main(int argc, char** argv)
             case 'o':
                 VLBI::server->SetOutput(fopen (optarg, "a"));
                 break;
+            case 'v':
+                dsp_set_debug_level(dsp_get_debug_level()+1);
+            break;
             default:
-                fprintf(stderr, "Usage: %s [-t max_threads] [-f obs_file] [-o obs_file]\n", argv[0]);
+                perr("Usage: %s [-t max_threads] [-f obs_file] [-o obs_file] [-v[v[v]]]\n", argv[0]);
                 exit(EXIT_FAILURE);
         }
     }

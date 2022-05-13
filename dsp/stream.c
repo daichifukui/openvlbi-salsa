@@ -25,6 +25,9 @@ static int DSP_MAX_THREADS = 1;
 
 static unsigned long MAX_THREADS = 1;
 
+static FILE *out = NULL;
+static FILE *err = NULL;
+
 unsigned long int dsp_max_threads(unsigned long value)
 {
     if(value>0) {
@@ -32,6 +35,24 @@ unsigned long int dsp_max_threads(unsigned long value)
         DSP_MAX_THREADS = value;
     }
     return MAX_THREADS;
+}
+
+void dsp_set_stdout(FILE *f)
+{
+    out = f;
+}
+
+void dsp_set_stderr(FILE *f)
+{
+    err = f;
+}
+
+void dsp_print(int x, char* str)
+{
+    if(x == DSP_DEBUG_INFO && out != NULL)
+        fprintf(out, "%s", str);
+    else if(x <= dsp_get_debug_level() && err != NULL)
+        fprintf(err, "%s", str);
 }
 
 void dsp_set_debug_level(int value)
@@ -108,8 +129,8 @@ dsp_stream_p dsp_stream_new()
 {
     dsp_stream_p stream = (dsp_stream_p)malloc(sizeof(dsp_stream) * 1);
     stream->is_copy = 0;
-    stream->buf = NULL;
-    stream->dft.buf = NULL;
+    stream->buf = (dsp_t*)malloc(sizeof(dsp_t) * 0);
+    stream->dft.buf = (double*)malloc(sizeof(dsp_t) * 0);
     stream->magnitude = NULL;
     stream->phase = NULL;
     stream->sizes = (int*)malloc(sizeof(int) * 1);

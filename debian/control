@@ -6,34 +6,101 @@ Build-Depends: debhelper (>= 8.1.3~),
  cdbs,
  cmake (>= 2.4.7),
  cmake-data,
- libindi-dev (>= 1.8.8),
- libnova-dev,
  libfftw3-dev,
  libcfitsio-dev,
  libpng-dev,
- libjpeg-dev
+ libjpeg-dev,
+ libindi-dev,
+ libnova-dev,
+ doxygen
 Standards-Version: 3.9.5
 Homepage: http://iliaplatone.github.io/OpenVLBI/
 Vcs-Git: git://github.com/iliaplatone/OpenVLBI.git
 
-Package: libopenvlbi
+Package: libopendsp1
 Section: libs
 Architecture: any
 Multi-Arch: same
 Depends: ${shlibs:Depends}, ${misc:Depends},
 Pre-Depends: ${misc:Pre-Depends}
-Description: OpenVLBI Correlator library
-    OpenVLBI is an open source library for astronomical interferometers.
+Description: OpenDSP signal processing library
+    OpenDSP is an open source signal processing library.
+    It contains methods and routines for signal processing
+    in imaging and radio astronomy.
+
+Package: libopendsp-dev
+Section: libs
+Architecture: any
+Depends: libopendsp1 (= ${binary:Version}), ${shlibs:Depends}, ${misc:Depends},
+Pre-Depends: ${misc:Pre-Depends}
+Description: OpenDSP signal processing library - development files
+    OpenDSP is an open source signal processing library.
+    It contains methods and routines for signal processing
+    in imaging and radio astronomy.
+
+Package: libopenvlbi1
+Section: libs
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends},
+Pre-Depends: ${misc:Pre-Depends}
+Description: OpenVLBI Correlator
+    OpenVLBI is an open source correlator for astronomical interferometers.
+    with OpenVLBI astronomers can join together more telescopes to observe
+    celestial objects at great resolution.
+    OpenVLBI can be used with radio antennas or optical sensors.
+
+Package: libopenvlbi-dev
+Section: libs
+Architecture: any
+Depends: libopenvlbi1 (= ${binary:Version}), libopendsp1, libopendsp-dev (= ${source:Version}), ${shlibs:Depends}, ${misc:Depends},
+Pre-Depends: ${misc:Pre-Depends}
+Description: OpenVLBI Correlator - development files
+    OpenVLBI is an open source correlator for astronomical interferometers.
+    with OpenVLBI astronomers can join together more telescopes to observe
+    celestial objects at great resolution.
+    OpenVLBI can be used with radio antennas or optical sensors.
+
+Package: libopenvlbi-doc
+Section: libs
+Architecture: any
+Depends: libopenvlbi-dev (= ${source:Version}), libopendsp-dev (= ${source:Version}), ${shlibs:Depends}, ${misc:Depends},
+Pre-Depends: ${misc:Pre-Depends}
+Description: OpenVLBI Correlator - documentation
+    OpenVLBI is an open source correlator for astronomical interferometers.
+    with OpenVLBI astronomers can join together more telescopes to observe
+    celestial objects at great resolution.
+    OpenVLBI can be used with radio antennas or optical sensors.
+
+Package: openvlbi-data
+Section: libs
+Architecture: all
+Multi-Arch: foreign
+Depends: ${shlibs:Depends}, ${misc:Depends},
+Pre-Depends: ${misc:Pre-Depends}
+Description: OpenVLBI correlator - data
+    OpenVLBI is an open source correlator for astronomical interferometers.
     with OpenVLBI astronomers can join together more telescopes to observe    
     celestial objects at great resolution.
     OpenVLBI can be used with radio antennas or optical sensors. 
 
 Package: openvlbi-bin
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, libopenvlbi (= ${source:Version})
-Description: OpenVLBI Correlator library - runtime
-    OpenVLBI is an open source library for astronomical interferometers.
+Depends: openvlbi-data (>= ${source:Version}), ${shlibs:Depends}, ${misc:Depends},
+Description: OpenVLBI correlator - runtime
+    OpenVLBI is an open source correlator for astronomical interferometers.
     with OpenVLBI astronomers can join together more telescopes to observe    
     celestial objects at great resolution.
     OpenVLBI can be used with radio antennas or optical sensors. 
     This package includes test and multi-contextual client/server applications.
+
+Package: openvlbi
+Architecture: any
+Depends: openvlbi-bin (>= ${source:Version}), openvlbi-data (>= ${source:Version}), libopendsp1 (>= ${source:Version}), libopendsp-dev (>= ${source:Version}), libopenvlbi1 (>= ${source:Version}), libopenvlbi-dev (>= ${source:Version}), ${shlibs:Depends}, ${misc:Depends},
+Description: OpenVLBI correlator
+    OpenVLBI is an open source correlator for astronomical interferometers.
+    with OpenVLBI astronomers can join together more telescopes to observe    
+    celestial objects at great resolution.
+    OpenVLBI can be used with radio antennas or optical sensors. 
+    This package includes test and multi-contextual client/server applications,
+    the development and runtime libraries.
