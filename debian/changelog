@@ -1,3 +1,9 @@
+openvlbi (1.23.0-2) unstable; urgency=medium
+
+  * source upload
+
+ -- Thorsten Alteholz <debian@alteholz.de>  Sat, 21 May 2022 19:21:45 +0200
+
 openvlbi (1.23.0-1) unstable; urgency=medium
 
   [ Debian Janitor ]
