@@ -1,3 +1,13 @@
+openvlbi (1.23.1-1) unstable; urgency=medium
+
+  * New upstream release.
+  * debian/control: add Break:/Replace: according to upstream
+                    Closes: #1011441
+                    Closes: #1011442
+  * debian/control: bump standard to 4.6.1 (no changes)
+
+ -- Thorsten Alteholz <debian@alteholz.de>  Thu, 26 May 2022 00:29:48 +0200
+
 openvlbi (1.23.0-2) unstable; urgency=medium
 
   * source upload
