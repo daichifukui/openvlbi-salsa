@@ -77,12 +77,14 @@ typedef struct
 
 static void * default_alloc (size_t size, int zero, void * user_data)
 {
-   return zero ? calloc (1, size) : malloc (size);
+    (void)user_data;
+    return zero ? calloc (1, size) : malloc (size);
 }
 
 static void default_free (void * ptr, void * user_data)
 {
-   free (ptr);
+    (void)user_data;
+    free (ptr);
 }
 
 static void * json_alloc (json_state * state, unsigned long size, int zero)
@@ -716,7 +718,6 @@ json_value * json_parse_ex (json_settings * settings,
                         flags &= ~ flag_need_comma;
                         break;
                      }
-
                   default:
                      sprintf (error, "%d:%d: Unexpected `%c` in object", line_and_col, b);
                      goto e_failed;

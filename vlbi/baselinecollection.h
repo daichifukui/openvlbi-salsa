@@ -30,14 +30,12 @@ class BaselineCollection : public VLBICollection
         ~BaselineCollection();
         void Update();
         void Add(VLBIBaseline *element);
-        void Remove(VLBIBaseline *element);
         void RemoveAt(int index);
         VLBIBaseline *Get(const char* name);
-        void RemoveKey(const char* element);
+        void Remove(const char* element);
         void Clear();
         VLBIBaseline * At(int index);
-        bool Contains(VLBIBaseline *element);
-        bool ContainsKey(const char *element);
+        bool Contains(const char *element);
         int IndexOf(VLBIBaseline *element);
         void SetTarget(double *target);
         void setRa(double ra);
@@ -78,10 +76,8 @@ class BaselineCollection : public VLBICollection
         {
             width = w;
             int h = getHeight();
-            getStream()->len = 1;
-            getStream()->dims = 0;
-            dsp_stream_add_dim(getStream(), w);
-            dsp_stream_add_dim(getStream(), h);
+            dsp_stream_set_dim(getStream(), 0, w);
+            dsp_stream_set_dim(getStream(), 1, h);
             dsp_stream_alloc_buffer(getStream(), getStream()->len);
             dsp_buffer_set(getStream()->buf, getStream()->len, 0);
         }
@@ -89,10 +85,8 @@ class BaselineCollection : public VLBICollection
         {
             height = h;
             int w = getWidth();
-            getStream()->len = 1;
-            getStream()->dims = 0;
-            dsp_stream_add_dim(getStream(), w);
-            dsp_stream_add_dim(getStream(), h);
+            dsp_stream_set_dim(getStream(), 0, w);
+            dsp_stream_set_dim(getStream(), 1, h);
             dsp_stream_alloc_buffer(getStream(), getStream()->len);
             dsp_buffer_set(getStream()->buf, getStream()->len, 0);
         }
