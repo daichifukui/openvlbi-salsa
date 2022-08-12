@@ -52,7 +52,8 @@ void VLBI::Server::AddNode(const char *name, char *b64)
         size_t b64len = strlen(b64);
         char* buf = (char*)malloc(b64len * 3 / 4 + 4);
         size_t len = (size_t)from64tobits_fast(buf, b64, (int)b64len);
-        write(fd, buf, len);
+        ssize_t written = write(fd, buf, len);
+        (void)written;
         free(buf);
         close(fd);
         vlbi_add_node_from_fits(GetContext(), filename, name, true);
@@ -70,7 +71,8 @@ void VLBI::Server::AddNodes(const char *name, char *b64)
         size_t b64len = strlen(b64);
         char* buf = (char*)malloc(b64len * 3 / 4 + 4);
         size_t len = (size_t)from64tobits_fast(buf, b64, (int)b64len);
-        write(fd, buf, len);
+        ssize_t written = write(fd, buf, len);
+        (void)written;
         free(buf);
         close(fd);
         vlbi_add_nodes_from_sdfits(GetContext(), filename, name, true);
@@ -148,6 +150,11 @@ void VLBI::Server::Diff(const char *name, const char *model1, const char *model2
     vlbi_diff_models(GetContext(), name, model1, model2);
 }
 
+void VLBI::Server::Convolute(const char *name, const char *model1, const char *model2)
+{
+    vlbi_apply_convolution_matrix(GetContext(), name, model1, model2);
+}
+
 void VLBI::Server::Mask(const char *name, const char *model, const char *mask)
 {
     vlbi_apply_mask(GetContext(), name, model, mask);
@@ -156,6 +163,26 @@ void VLBI::Server::Mask(const char *name, const char *model, const char *mask)
 void VLBI::Server::Shift(const char *name)
 {
     vlbi_shift(GetContext(), name);
+}
+
+void VLBI::Server::LowPass(const char *name, const char *node, double freq)
+{
+    vlbi_filter_lp_node(GetContext(), name, node, freq);
+}
+
+void VLBI::Server::HighPass(const char *name, const char *node, double freq)
+{
+    vlbi_filter_hp_node(GetContext(), name, node, freq);
+}
+
+void VLBI::Server::BandPass(const char *name, const char *node, double lofreq, double hifreq)
+{
+    vlbi_filter_bp_node(GetContext(), name, node, lofreq, hifreq);
+}
+
+void VLBI::Server::BandReject(const char *name, const char *node, double lofreq, double hifreq)
+{
+    vlbi_filter_br_node(GetContext(), name, node, lofreq, hifreq);
 }
 
 dsp_stream_p VLBI::Server::GetModel(const char *name)
@@ -193,7 +220,8 @@ char* VLBI::Server::GetModel(const char *name, char *format)
         rewind(f);
         len -= ftell(f);
         buf = (unsigned char*)malloc((size_t)len);
-        fread(buf, (size_t)len, 1, f);
+        size_t nread = fread(buf, (size_t)len, 1, f);
+        (void)nread;
         fclose(f);
         unlink(filename);
         outlen = len * 4 / 3 + 4;
@@ -241,7 +269,8 @@ void VLBI::Server::AddModel(const char *name, char *format, char *b64)
         {
             buf = (char*)malloc(b64len * 3 / 4 + 4);
             size_t len = (size_t)from64tobits_fast(buf, b64, (int)b64len);
-            write(fd, buf, len);
+            ssize_t written = write(fd, buf, len);
+            (void)written;
             free(buf);
             close(fd);
             if(!strcmp(format, "fits"))
@@ -269,7 +298,8 @@ void VLBI::Server::Parse()
     char *arg = nullptr;
     char *value = nullptr;
     char *str = nullptr;
-    getdelim(&str, &len, (int)'\n', f);
+    ssize_t ofs = getdelim(&str, &len, (int)'\n', f);
+    (void)ofs;
     if(str == nullptr)
         return;
     if (len == 0)
@@ -595,12 +625,12 @@ void VLBI::Server::Parse()
 
 void VLBI::Server::AddContext(const char *name)
 {
-    if(!contexts->ContainsKey(name)) contexts->Add(vlbi_init(), name);
+    if(!contexts->Contains(name)) contexts->Add(vlbi_init(), name);
 }
 
 void VLBI::Server::SetContext(const char *name)
 {
-    if(contexts->ContainsKey(name))
+    if(contexts->Contains(name))
     {
         context = (char*)realloc(context, strlen(name));
         strcpy(context, name);
@@ -609,16 +639,16 @@ void VLBI::Server::SetContext(const char *name)
 
 vlbi_context VLBI::Server::GetContext()
 {
-    if(contexts->ContainsKey(context)) return contexts->Get(context);
+    if(contexts->Contains(context)) return contexts->Get(context);
     return nullptr;
 }
 
 void VLBI::Server::DelContext(const char *name)
 {
-    if(contexts->ContainsKey(name))
+    if(contexts->Contains(name))
     {
         vlbi_context ctx = contexts->Get(name);
-        contexts->Remove(ctx);
+        contexts->Remove(name);
         vlbi_exit(ctx);
     }
 }

@@ -1244,7 +1244,7 @@ void dsp_buffer_components_to_rgb(dsp_stream_p *stream, void* rgb, int component
 {
     ssize_t y;
     int len = stream[0]->len * components;
-    dsp_t max = (dsp_t)((double)((1<<(size_t)abs(bpp))-1));
+    dsp_t max = (dsp_t)((double)((1<<abs(bpp))-1));
     max = Min(max, dsp_t_max);
     for(y = 0; y < components; y++) {
         dsp_stream_p in = dsp_stream_copy(stream[y]);

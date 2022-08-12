@@ -22,7 +22,7 @@ VLBICollection::VLBICollection()
 {
     S = sizeof(VLBIElement);
     Items = (VLBIElement*)malloc(S);
-    Count = 0;
+    count = 0;
 }
 
 VLBICollection::~VLBICollection()
@@ -31,44 +31,41 @@ VLBICollection::~VLBICollection()
     Items = 0;
 }
 
+ssize_t VLBICollection::Count()
+{
+    return count;
+}
+
+void VLBICollection::Clear()
+{
+    Items = (VLBIElement*)realloc(Items, sizeof(VLBIElement));
+    count = 0;
+}
+
 void VLBICollection::Add(void* el, const char* name)
 {
-    if(ContainsKey(name))
+    if(Contains(name))
         return;
     VLBIElement item;
     item.item = el;
     item.name = (char*)malloc(strlen(name));
     strcpy(item.name, name);
-    Count++;
-    Items = (VLBIElement*)realloc(Items, S * Count);
-    Items[Count - 1] = item;
+    count++;
+    Items = (VLBIElement*)realloc(Items, S * Count());
+    Items[Count() - 1] = item;
 }
 
-void VLBICollection::Remove(void* el)
+void VLBICollection::Remove(const char* name)
 {
     if(!Items) return;
-    if(!Contains(el))
+    if(!Contains(name))
         return;
-    for(int i = 0; i < Count; i++)
-    {
-        if(el == Items[i].item)
-        {
-            Items[i].item = 0;
-        }
-    }
-    Defrag();
-}
-
-void VLBICollection::RemoveKey(const char* name)
-{
-    if(!Items) return;
-    if(!ContainsKey(name))
-        return;
-    for(int i = 0; i < Count; i++)
+    for(int i = 0; i < Count(); i++)
     {
         if(!strcmp(Items[i].name, name))
         {
             Items[i].item = 0;
+            break;
         }
     }
     Defrag();
@@ -77,7 +74,7 @@ void VLBICollection::RemoveKey(const char* name)
 void* VLBICollection::Get(const char* name)
 {
     if(!Items) return nullptr;
-    for(int i = 0; i < Count; i++)
+    for(int i = 0; i < Count(); i++)
     {
         if(!strcmp(Items[i].name, name))
         {
@@ -87,44 +84,22 @@ void* VLBICollection::Get(const char* name)
     return nullptr;
 }
 
-void VLBICollection::RemoveAt(int index)
-{
-    if(!Items) return;
-    if(index >= Count)
-        return;
-    Items[index].item = nullptr;
-    Defrag();
-}
-
-void* VLBICollection::At(int index)
+void* VLBICollection::At(ssize_t index)
 {
     if(!Items) return nullptr;
-    if(index < 0 || index >= Count)
+    if(index < 0 || index >= Count())
     {
         return nullptr;
     }
     return (void*)Items[index].item;
 }
 
-int VLBICollection::IndexOf(void* el)
-{
-    if(!Items) return -1;
-    int ret = -1;
-    for(int i = 0; i < Count; i++)
-    {
-        if(el == Items[i].item)
-        {
-            ret = i;
-        }
-    }
-    return ret;
-}
 
-bool VLBICollection::ContainsKey(const char* name)
+bool VLBICollection::Contains(const char* name)
 {
     if(!Items) return false;
     bool ret = false;
-    for(int i = 0; i < Count; i++)
+    for(int i = 0; i < Count(); i++)
     {
         if(!strcmp(name, Items[i].name))
         {
@@ -135,33 +110,19 @@ bool VLBICollection::ContainsKey(const char* name)
     return ret;
 }
 
-bool VLBICollection::Contains(void* el)
-{
-    if(!Items) return false;
-    bool ret = false;
-    for(int i = 0; i < Count; i++)
-    {
-        if(el == Items[i].item)
-        {
-            ret = true;
-        }
-    }
-    return ret;
-}
-
 void VLBICollection::Defrag()
 {
     if(!Items) return;
-    int count = Count;
-    Count = 0;
-    for(int i = 0; i < count; i++)
+    int n = Count();
+    count = 0;
+    for(int i = 0; i < n; i++)
     {
         if(Items[i].item != 0)
         {
-            Items[Count] = Items[i];
-            Count ++;
+            Items[Count()] = Items[i];
+            count ++;
         }
     }
-    Items = (VLBIElement*)realloc(Items, S * Count);
+    Items = (VLBIElement*)realloc(Items, S * Count());
 }
 

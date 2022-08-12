@@ -23,6 +23,8 @@
 #include <cstdlib>
 #include <cstdint>
 #include <cstring>
+#include<map>
+#include <vector>
 #include <vlbi.h>
 
 struct VLBIElement {
@@ -34,23 +36,20 @@ class VLBICollection
 {
 public:
 	VLBICollection();
-	~VLBICollection();
-	void Add(void* element, const char *name = "");
-	void* Get(const char *name);
-	void RemoveKey(const char* name);
-	void Remove(void* element);
-	void RemoveAt(int index);
-	void* At(int index);
-	bool Contains(void* element);
-	bool ContainsKey(const char* name);
-	int IndexOf(void* element);
-
-	int Count;
+    ~VLBICollection();
+    void Add(void* element, const char *name = "");
+    void* Get(const char *name);
+    void Remove(const char* name);
+    void* At(ssize_t index);
+    bool Contains(const char* name);
+    ssize_t Count();
+    void Clear();
 
 private:
-	void Defrag();
-	VLBIElement* Items;
-	ssize_t S;
+    VLBIElement *Items;
+    ssize_t S;
+    ssize_t count;
+    void Defrag();
 };
 
 #endif //_COLLECTION_H

@@ -42,4 +42,3 @@ double* dsp_stats_histogram(dsp_stream_p stream, int size)
         dsp_buffer_stretch(out, size, 0, size);
     return out;
 }
-

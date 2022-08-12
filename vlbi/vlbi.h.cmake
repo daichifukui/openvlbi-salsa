@@ -525,19 +525,35 @@ DLL_EXPORT void vlbi_exit(vlbi_context ctx);
 /**
 * \brief Add a stream into the current OpenVLBI context.
 * \param ctx The OpenVLBI context
-* \param Stream The OpenVLBI stream to add
+* \param Stream The OpenDSP stream to add
 * \param name A friendly name of this stream
 * \param geographic_coordinates Whether to use geographic coordinates
 */
 DLL_EXPORT void vlbi_add_node(vlbi_context ctx, dsp_stream_p Stream, const char *name, int geographic_coordinates);
 
 /**
+* \brief Copy a node into a new one.
+* \param ctx The OpenVLBI context
+* \param name The node name of the copy
+* \param node The name of the node to copy
+*/
+DLL_EXPORT void vlbi_copy_node(void *ctx, const char *name, const char *node);
+
+/**
 * \brief Get a stream from the current OpenVLBI context.
 * \param ctx The OpenVLBI context
 * \param name The name of this stream
-* \return The OpenVLBI stream representing this node
+* \return The OpenDSP stream representing this node
 */
 DLL_EXPORT dsp_stream_p vlbi_get_node(void *ctx, const char *name);
+
+/**
+* \brief Determine if a node is present into the current OpenVLBI context.
+* \param ctx The OpenVLBI context
+* \param name The name of the node to check
+* \return Non-zero if the node is present in the passed context
+*/
+DLL_EXPORT int vlbi_has_node(void *ctx, const char *name);
 
 /**
 * \brief Remove a stream from the current OpenVLBI context.
@@ -563,7 +579,6 @@ DLL_EXPORT int vlbi_get_nodes(void *ctx, vlbi_node** nodes);
 */
 DLL_EXPORT void vlbi_add_node_from_fits(void *ctx, char *filename, const char *name, int geo);
 
-
 /**
 * \brief Add nodes from each row of a single dish fits -SDFITS- file.
 * \param ctx The OpenVLBI context
@@ -572,6 +587,44 @@ DLL_EXPORT void vlbi_add_node_from_fits(void *ctx, char *filename, const char *n
 * \param geo whether to consider the file coordinates as geographic or relative to the context station
 */
 DLL_EXPORT void vlbi_add_nodes_from_sdfits(void *ctx, char *filename, const char *name, int geo);
+
+/**
+* \brief Apply a low pass filter on the node buffer.
+* \param ctx The OpenVLBI context
+* \param name The name of the filtered new node
+* \param node The name of the original node
+* \param radians The cutoff frequency in radians, where PI corresponds to a second
+*/
+DLL_EXPORT void vlbi_filter_lp_node(void *ctx, const char *name, const char *node, double radians);
+
+/**
+* \brief Apply a high pass filter on the node buffer.
+* \param ctx The OpenVLBI context
+* \param name The name of the filtered new node
+* \param node The name of the original node
+* \param radians The cutoff frequency in radians, where PI corresponds to a second
+*/
+DLL_EXPORT void vlbi_filter_hp_node(void *ctx, const char *name, const char *node, double radians);
+
+/**
+* \brief Apply a band pass filter on the node buffer.
+* \param ctx The OpenVLBI context
+* \param name The name of the filtered new node
+* \param node The name of the original node
+* \param lo_radians The low cut frequency in radians, where PI corresponds to a second
+* \param hi_radians The hi cut frequency in radians, where PI corresponds to a second
+*/
+DLL_EXPORT void vlbi_filter_bp_node(void *ctx, const char *name, const char *node, double lo_radians, double hi_radians);
+
+/**
+* \brief Apply a band reject filter on the node buffer.
+* \param ctx The OpenVLBI context
+* \param name The name of the filtered new node
+* \param node The name of the original node
+* \param lo_radians The low cut frequency in radians, where PI corresponds to a second
+* \param hi_radians The hi cut frequency in radians, where PI corresponds to a second
+*/
+DLL_EXPORT void vlbi_filter_br_node(void *ctx, const char *name, const char *node, double lo_radians, double hi_radians);
 
 /**\}*/
 /**
@@ -598,7 +651,7 @@ DLL_EXPORT int vlbi_get_baselines(void *ctx, vlbi_baseline** baselines);
 * \param buffer The buffer with complex complex visibility data
 * \param len The length of the buffer
 */
-DLL_EXPORT void vlbi_set_baseline_buffer(void *ctx, const char *node1, const char *node2, fftw_complex *buffer, int len);
+DLL_EXPORT void vlbi_set_baseline_buffer(void *ctx, const char *node1, const char *node2, complex_t *buffer, int len);
 
 /**
 * \brief Obtain the baseline dsp_stream structure containing the complex visibility data.
@@ -676,10 +729,18 @@ DLL_EXPORT void vlbi_get_uv_plot(void *ctx, const char *name, int u, int v, doub
 /**
 * \brief Add a model into the current OpenVLBI context.
 * \param ctx The OpenVLBI context
-* \param Stream The OpenVLBI stream to add
+* \param Stream The OpenDSP stream to add
 * \param name A friendly name of this model
 */
 DLL_EXPORT void vlbi_add_model(vlbi_context ctx, dsp_stream_p Stream, const char *name);
+
+/**
+* \brief Copy a model into a new one.
+* \param ctx The OpenVLBI context
+* \param name The model name of the copy
+* \param node The name of the model to copy
+*/
+DLL_EXPORT void vlbi_copy_model(void *ctx, const char *name, const char *node);
 
 /**
 * \brief Remove a model from the current OpenVLBI context.
@@ -703,6 +764,14 @@ DLL_EXPORT int vlbi_get_models(void *ctx, dsp_stream_p** models);
 * \return the model chosen as dsp_stream_p
 */
 DLL_EXPORT dsp_stream_p vlbi_get_model(void *ctx, const char *name);
+
+/**
+* \brief Determine if a model is present into the current OpenVLBI context.
+* \param ctx The OpenVLBI context
+* \param name The name of the model to check
+* \return Non-zero if the model is present in the passed context
+*/
+DLL_EXPORT int vlbi_has_model(void *ctx, const char *name);
 
 /**
 * \brief Save into name an inverse fourier transform of the uv plot using its current magnitude and phase components.
@@ -730,6 +799,15 @@ DLL_EXPORT void vlbi_get_fft(vlbi_context ctx, const char *model, const char *ma
 * \param mask The name of the model containing the mask.
 */
 DLL_EXPORT void vlbi_apply_mask(vlbi_context ctx, const char *name, const char *model, const char *mask);
+
+/**
+* \brief Convolute a model with a convolution matrix.
+* \param ctx The OpenVLBI context
+* \param name The name of the newly created model.
+* \param model The name of the model to convolute.
+* \param matrix The name of the convolution matrix model.
+*/
+DLL_EXPORT void vlbi_apply_convolution_matrix(vlbi_context ctx, const char *name, const char *model, const char *matrix);
 
 /**
 * \brief Stack two models into a new one.
