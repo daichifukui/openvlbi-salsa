@@ -1,3 +1,10 @@
+openvlbi (1.23.5-1) unstable; urgency=medium
+
+  * New upstream release.
+  * debian/watch: adapt watch file to avoid v2.23.4
+
+ -- Thorsten Alteholz <debian@alteholz.de>  Fri, 02 Dec 2022 19:28:46 +0100
+
 openvlbi (1.23.2-1) unstable; urgency=medium
 
   * New upstream release. (Closes: #1015569)
