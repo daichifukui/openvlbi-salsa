@@ -1,20 +1,20 @@
-/*   libDSP - a digital signal processing library
- *   Copyright © 2017-2022  Ilia Platone
- *
- *   This program is free software; you can redistribute it and/or
- *   modify it under the terms of the GNU Lesser General Public
- *   License as published by the Free Software Foundation; either
- *   version 3 of the License, or (at your option) any later version.
- *
- *   This program is distributed in the hope that it will be useful,
- *   but WITHOUT ANY WARRANTY; without even the implied warranty of
- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- *   Lesser General Public License for more details.
- *
- *   You should have received a copy of the GNU Lesser General Public License
- *   along with this program; if not, write to the Free Software Foundation,
- *   Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
- */
+/*  libDSP - a digital signal processing library
+*   Copyright © 2017-2023  Ilia Platone
+*
+*   This program is free software; you can redistribute it and/or modify
+*   it under the terms of the GNU General Public License as published by
+*   the Free Software Foundation; either version 2 of the License, or
+*   (at your option) any later version.
+*
+*   This program is distributed in the hope that it will be useful,
+*   but WITHOUT ANY WARRANTY; without even the implied warranty of
+*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+*   GNU General Public License for more details.
+*
+*   You should have received a copy of the GNU General Public License along
+*   with this program; if not, write to the Free Software Foundation, Inc.,
+*   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+*/
 
 #ifndef _DSP_H
 #define _DSP_H
@@ -24,7 +24,11 @@ extern "C" {
 #endif
 
 #ifndef DLL_EXPORT
+#ifdef _WIN32
+#define DLL_EXPORT __declspec(dllexport)
+#else
 #define DLL_EXPORT extern
+#endif
 #endif
 
 #ifdef __linux__
@@ -65,12 +69,24 @@ extern "C" {
  * \defgroup DSP_Defines DSP API defines
 */
 /**\{*/
+///max stars used in alignment
 #define DSP_MAX_STARS 200
+///libDSP base type
 typedef double dsp_t;
+///complex type
 typedef double complex_t[2];
+///max value in file conversion
 #define dsp_t_max 255
+///min value in file conversion
 #define dsp_t_min -dsp_t_max
-
+///Size of strings
+#define DSP_NAME_SIZE 128
+///Hypercomplex type
+typedef struct hypercomplex_t{
+    int dims;
+    double real;
+    double *imaginary;
+} hypercomplex;
 /**
 * \brief get/set the maximum number of threads allowed
 * \param value if greater than 1, set a maximum number of threads allowed
@@ -240,8 +256,14 @@ typedef struct dsp_star_t
     dsp_point center;
     /// The diameter of the star
     double diameter;
+    /// The peak of the star
+    double peak;
+    /// The flux of the star
+    double flux;
+    /// The deviation of the star
+    double theta;
     /// The name of the star
-    char name[150];
+    char name[DSP_NAME_SIZE];
 } dsp_star;
 
 /**
@@ -261,6 +283,8 @@ typedef struct dsp_triangle_t
     double *ratios;
     /// The stars of the triangle
     dsp_star *stars;
+    /// The number of stars of the triangle
+    int stars_count;
 } dsp_triangle;
 
 /**
@@ -362,7 +386,7 @@ typedef void *(*dsp_func_t) (void *, ...);
 typedef struct dsp_stream_t
 {
     /// Friendly name of the stream
-    char name[128];
+    char name[DSP_NAME_SIZE];
     /// Increments by one on the copied stream
     int is_copy;
     /// The buffers length
@@ -1260,6 +1284,27 @@ DLL_EXPORT void dsp_stream_crop(dsp_stream_p stream);
 DLL_EXPORT void dsp_stream_rotate(dsp_stream_p stream);
 
 /**
+* \brief Sum a stream with another
+* \param stream The stream that will be summed
+* \param in The stream that will be summed to stream
+*/
+DLL_EXPORT void dsp_stream_sum(dsp_stream_p stream, dsp_stream_p in);
+
+/**
+* \brief Multiply a stream with another
+* \param stream The stream that will be multiplied
+* \param in The stream that will be multiplied to stream
+*/
+DLL_EXPORT void dsp_stream_multiply(dsp_stream_p stream, dsp_stream_p in);
+
+/**
+* \brief Subtract a stream to another
+* \param stream The original stream
+* \param in The stream that will be subtracted to the first argument
+*/
+DLL_EXPORT void dsp_stream_subtract(dsp_stream_p stream, dsp_stream_p in);
+
+/**
 * \brief Translate a stream
 * \param stream The stream that will be translated in-place
 */
@@ -1329,6 +1374,23 @@ DLL_EXPORT void dsp_modulation_frequency(dsp_stream_p stream, double samplefreq,
 * \param freq the carrier wave frequency
 */
 DLL_EXPORT void dsp_modulation_amplitude(dsp_stream_p stream, double samplefreq, double freq);
+
+/**\}*/
+/**
+ * \defgroup dsp_StreamReconstruction DSP API Stream reconstruction
+*/
+/**\{*/
+
+/**
+* \brief Try to reconstruct a stream from sub-stream matrices
+* \param stream the target DSP stream.
+* \param matrix the DSP stream with the matrices.
+*
+* The matrix stream must have all dimensions and sizes of the target plus one,
+* which is the number of matrices on to align.
+* The aligned stream should replace the target stream.
+*/
+void dsp_recons_align(dsp_stream_p stream, dsp_stream_p matrix);
 
 /**\}*/
 /**
@@ -1497,10 +1559,11 @@ DLL_EXPORT dsp_align_info *dsp_align_fill_info(dsp_triangle t1, dsp_triangle t2)
 
 /**
 * \brief Create a dsp_triangle struct
-* \param stars the stars array meeded to build the triangle struct
+* \param stars the stars array needed to build the triangle struct
+* \param num_stars the count of the stars
 * \return A new dsp_triangle struct pointer
 */
-DLL_EXPORT dsp_triangle *dsp_align_calc_triangle(dsp_star* stars);
+DLL_EXPORT dsp_triangle *dsp_align_calc_triangle(dsp_star* stars, int num_stars);
 
 /**
 * \brief Free a dsp_triangle struct pointer
@@ -1514,9 +1577,10 @@ DLL_EXPORT void dsp_align_free_triangle(dsp_triangle *triangle);
 * \param to_align the stream to be aligned
 * \param tolerance number of decimals allowed
 * \param target_score the minimum matching score to reach
+* \param num_stars number of stars for each triangle
 * \return The alignment mask (bit1: translated, bit2: scaled, bit3: rotated)
 */
-DLL_EXPORT int dsp_align_get_offset(dsp_stream_p ref, dsp_stream_p to_align, double tolerance, double target_score);
+DLL_EXPORT int dsp_align_get_offset(dsp_stream_p ref, dsp_stream_p to_align, double tolerance, double target_score, int num_stars);
 
 /**\}*/
 /// \defgroup dsp_FitsExtensions

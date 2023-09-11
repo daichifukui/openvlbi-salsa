@@ -1,19 +1,19 @@
 /*  OpenVLBI - Open Source Very Long Baseline Interferometry
-*   Copyright © 2017-2022  Ilia Platone
+*   Copyright © 2017-2023  Ilia Platone
 *
-*   This program is free software; you can redistribute it and/or
-*   modify it under the terms of the GNU Lesser General Public
-*   License as published by the Free Software Foundation; either
-*   version 3 of the License, or (at your option) any later version.
+*   This program is free software; you can redistribute it and/or modify
+*   it under the terms of the GNU General Public License as published by
+*   the Free Software Foundation; either version 2 of the License, or
+*   (at your option) any later version.
 *
 *   This program is distributed in the hope that it will be useful,
 *   but WITHOUT ANY WARRANTY; without even the implied warranty of
-*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-*   Lesser General Public License for more details.
+*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+*   GNU General Public License for more details.
 *
-*   You should have received a copy of the GNU Lesser General Public License
-*   along with this program; if not, write to the Free Software Foundation,
-*   Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+*   You should have received a copy of the GNU General Public License along
+*   with this program; if not, write to the Free Software Foundation, Inc.,
+*   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
 #include <vlbi.h>
@@ -289,7 +289,7 @@ dsp_align_info vlbi_astro_align_spectra(dsp_stream_p spectrum, dsp_stream_p cata
     int spectrum_count = spectrum->stars_count;
     catalog->stars_count = Min(catalog_count, max_lines);
     spectrum->stars_count = Min(spectrum_count, max_lines);
-    dsp_align_get_offset(catalog, spectrum, decimals, min_score);
+    dsp_align_get_offset(catalog, spectrum, decimals, min_score, 3);
     catalog->stars_count = catalog_count;
     spectrum->stars_count = spectrum_count;
     double factor = spectrum->align_info.factor[0];
@@ -399,7 +399,7 @@ double vlbi_astro_estimate_distance_ratio(double luminosity_ratio, double flux_r
 
 double vlbi_astro_estimate_distance_parallax(double rad, double baseline)
 {
-    return baseline * tan(M_PI+rad);
+    return baseline * tan(M_PI_2-rad);
 }
 
 double vlbi_astro_estimate_redshift(double wavelength0, int wavelength)

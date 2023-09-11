@@ -1,3 +1,14 @@
+openvlbi (3.0.2-1) experimental; urgency=medium
+
+  * New upstream release.
+  * debian/control: new soname for libraries
+  * debian/control: bump standard to 4.6.2 (no changes)
+  * debian/control: remove Break: and Replace: with very old version
+  * debian/copyright: due do mjs.* upstream made things easier and
+                      changed the vlbi license to GPL-2
+
+ -- Thorsten Alteholz <debian@alteholz.de>  Mon, 11 Sep 2023 23:14:12 +0200
+
 openvlbi (1.23.5-2) unstable; urgency=medium
 
   * debian/control: add missing dependencies

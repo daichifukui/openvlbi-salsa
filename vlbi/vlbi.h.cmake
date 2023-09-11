@@ -1,19 +1,19 @@
 /*  OpenVLBI - Open Source Very Long Baseline Interferometry
-*   Copyright © 2017-2022  Ilia Platone
+*   Copyright © 2017-2023  Ilia Platone
 *
-*   This program is free software; you can redistribute it and/or
-*   modify it under the terms of the GNU Lesser General Public
-*   License as published by the Free Software Foundation; either
-*   version 3 of the License, or (at your option) any later version.
+*   This program is free software; you can redistribute it and/or modify
+*   it under the terms of the GNU General Public License as published by
+*   the Free Software Foundation; either version 2 of the License, or
+*   (at your option) any later version.
 *
 *   This program is distributed in the hope that it will be useful,
 *   but WITHOUT ANY WARRANTY; without even the implied warranty of
-*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-*   Lesser General Public License for more details.
+*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+*   GNU General Public License for more details.
 *
-*   You should have received a copy of the GNU Lesser General Public License
-*   along with this program; if not, write to the Free Software Foundation,
-*   Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+*   You should have received a copy of the GNU General Public License along
+*   with this program; if not, write to the Free Software Foundation, Inc.,
+*   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
 #ifndef _VLBI_H
@@ -23,10 +23,12 @@
 extern "C" {
 #endif
 
+#ifndef DLL_EXPORT
 #ifdef _WIN32
 #define DLL_EXPORT __declspec(dllexport)
 #else
 #define DLL_EXPORT extern
+#endif
 #endif
 
 #include <stdio.h>
@@ -118,10 +120,10 @@ typedef struct {
     double WaveLength;
 ///Samples per second
     double SampleRate;
-///Earlier node
-    vlbi_node Node1;
-///Latter node
-    vlbi_node Node2;
+///Number of nodes
+    int nodes_count;
+///Nodes
+    vlbi_node *Nodes;
 ///Baseline's name
     char *Name;
 ///Baseline's DSP stream
@@ -150,6 +152,8 @@ typedef struct timespec timespec_t;
  * \defgroup VLBI_Defines VLBI defines
 */
 /**\{*/
+
+#define VLBI_BASELINE_NAME_SIZE DSP_NAME_SIZE*2+1
 
 #ifndef Min
 ///if max() is not present you can use this one
@@ -636,6 +640,13 @@ DLL_EXPORT void vlbi_filter_br_node(void *ctx, const char *name, const char *nod
 /**\{*/
 
 /**
+* \brief Set the correlation order the current OpenVLBI context.
+* \param ctx The OpenVLBI context
+* \param order The correlation order - number of nodes to be correlated into each single baseline
+*/
+DLL_EXPORT void vlbi_set_correlation_order(void *ctx, int order);
+
+/**
 * \brief List all baselines of the current OpenVLBI context.
 * \param ctx The OpenVLBI context
 * \param baselines The baselines array pointer to be filled
@@ -644,34 +655,38 @@ DLL_EXPORT void vlbi_filter_br_node(void *ctx, const char *name, const char *nod
 DLL_EXPORT int vlbi_get_baselines(void *ctx, vlbi_baseline** baselines);
 
 /**
+* \brief Free a vlbi_baseline object previously allocated by vlbi_get_baselines.
+* \param baselines The baselines array pointer
+* \param num_baselines The number of elements into the baselines object
+*/
+DLL_EXPORT void vlbi_free_baselines(vlbi_baseline** baselines, int num_baselines);
+
+/**
 * \brief Fill the buffer of a single baseline with complex visibility data.
 * This function locks this baeline and the data passed here will overwrite the
 * correlated visibilities from its nodes.
 *
 * \param ctx The OpenVLBI context
-* \param node1 The name of the first node
-* \param node2 The name of the second node
+* \param nodes The names of the node - the array size must be the same as the correlation order
 * \param buffer The buffer with complex complex visibility data
 * \param len The length of the buffer
 */
-DLL_EXPORT void vlbi_set_baseline_buffer(void *ctx, const char *node1, const char *node2, complex_t *buffer, int len);
+DLL_EXPORT void vlbi_set_baseline_buffer(void *ctx, const char **nodes, complex_t *buffer, int len);
 
 /**
 * \brief Obtain the baseline dsp_stream structure containing the complex visibility data.
 * \param ctx The OpenVLBI context
-* \param node1 The name of the first node
-* \param node2 The name of the second node
+* \param nodes The names of the node - the array size must be the same as the correlation order
 * \return The dsp_stream structure pointer containing the visibility data
 */
-DLL_EXPORT dsp_stream_p vlbi_get_baseline_stream(void *ctx, const char *node1, const char *node2);
+DLL_EXPORT dsp_stream_p vlbi_get_baseline_stream(void *ctx, const char**nodes);
 
 /**
 * \brief Unlock the baseline and get visibility from its nodes correlations.
 * \param ctx The OpenVLBI context
-* \param node1 The name of the first node
-* \param node2 The name of the second node
+* \param nodes The names of the node - the array size must be the same as the correlation order
 */
-DLL_EXPORT void vlbi_unlock_baseline(void *ctx, const char *node1, const char *node2);
+DLL_EXPORT void vlbi_unlock_baseline(void *ctx, const char**nodes);
 
 /**
 * \brief Set the baseline dsp_stream structure containing the complex visibility data.
@@ -679,11 +694,10 @@ DLL_EXPORT void vlbi_unlock_baseline(void *ctx, const char *node1, const char *n
 * correlated visibilities from its nodes.
 *
 * \param ctx The OpenVLBI context
-* \param node1 The name of the first node
-* \param node2 The name of the second node
+* \param nodes The names of the node - the array size must be the same as the correlation order
 * \param stream The dsp_stream structure pointer containing the visibility data
 */
-DLL_EXPORT void vlbi_set_baseline_stream(void *ctx, const char *node1, const char *node2, dsp_stream_p stream);
+DLL_EXPORT void vlbi_set_baseline_stream(void *ctx, const char**nodes, dsp_stream_p stream);
 
 /**
 * \brief Set the location of the reference station.
@@ -695,17 +709,16 @@ DLL_EXPORT void vlbi_set_baseline_stream(void *ctx, const char *node1, const cha
 DLL_EXPORT void vlbi_set_location(void *ctx, double lat, double lon, double el);
 
 /**
-* \brief Get the offsets of a single baseline nodes to the farest node to the target.
+* \brief Get the offset of a single node to the farest node to the target.
 * \param ctx The OpenVLBI context
 * \param J2000Time The time of the calculation
-* \param node1 The name of the first node
-* \param node2 The name of the second node
+* \param node The name of the node
 * \param Ra The right ascension coordinate
 * \param Dec The declination coordinate
-* \param offset1 The offset calculated for the first node to the farest one
-* \param offset2 The offset calculated for the second node to the farest one
+* \param Distance The distance from the object
+* \return The offset calculated for the node to the farest one from the object
 */
-DLL_EXPORT void vlbi_get_offsets(vlbi_context ctx, double J2000Time, const char* node1, const char* node2, double Ra, double Dec, double *offset1, double *offset2);
+DLL_EXPORT double vlbi_get_offset(vlbi_context ctx, double J2000Time, const char* node, double Ra, double Dec, double Distance);
 
 /**\}*/
 /**
@@ -719,7 +732,7 @@ DLL_EXPORT void vlbi_get_offsets(vlbi_context ctx, double J2000Time, const char*
 * \param name The name of the new model
 * \param u The U size of the resulting UV plot
 * \param v The V size of the resulting UV plot
-* \param target The target position int Ra/Dec celestial coordinates
+* \param target The target position int Ra/Dec/Dist celestial coordinates
 * \param freq The frequency observed. This parameter will scale the plot inverserly.
 * \param sr The sampling rate per second. This parameter will be used as meter for the elements of the streams.
 * \param nodelay if 1 no delay calculation should be done. streams entered are already synced.
@@ -908,6 +921,14 @@ DLL_EXPORT double* vlbi_matrix_calc_baseline_center(double *loc1, double *loc2);
 * \return double* The 3d projection of the current observation.
 */
 DLL_EXPORT double* vlbi_matrix_calc_3d_projection(double alt, double az, double *baseline);
+
+/**
+* \brief Return The parametric projection of the current observation.
+* \param target The alt/az/dist coordinates of the target into a 3 element vector.
+* \param baseline The current baseline in meters.
+* \return double* The 3d projection of the current observation.
+*/
+DLL_EXPORT double* vlbi_matrix_calc_parametric_projection(double *target, double *baseline);
 
 /**
 * \brief Return The UV coordinates of the current observation.

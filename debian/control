@@ -14,13 +14,13 @@ Build-Depends: debhelper-compat (= 13)
 	, libpng-dev
 	, libjpeg-dev
  	, doxygen
-Standards-Version: 4.6.1
+Standards-Version: 4.6.2
 Homepage: https://iliaplatone.github.io/OpenVLBI/
 Rules-Requires-Root: no
 Vcs-Browser: https://salsa.debian.org/debian-astro-team/openvlbi
 Vcs-Git: https://salsa.debian.org/debian-astro-team/openvlbi.git
 
-Package: libopenvlbi1
+Package: libopenvlbi3
 Section: libs
 Architecture: any
 Multi-Arch: same
@@ -43,10 +43,8 @@ Section: libdevel
 Architecture: any
 Multi-Arch: same
 Depends: ${shlibs:Depends}, ${misc:Depends}
-	, libopenvlbi1 (= ${binary:Version})
+	, libopenvlbi3 (= ${binary:Version})
 Pre-Depends: ${misc:Pre-Depends}
-Replaces: libopenvlbi1-dev (<< 1.23)
-Breaks: libopenvlbi1-dev (<< 1.23)
 Description: OpenVLBI Correlator library - development files
  OpenVLBI is an open source library for astronomical interferometers.
  with OpenVLBI astronomers can join together more telescopes to observe
@@ -75,7 +73,7 @@ Description: OpenVLBI Correlator - documentation
 Package: openvlbi-bin
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
-	, libopenvlbi1 (= ${binary:Version})
+	, libopenvlbi3 (= ${binary:Version})
 Description: OpenVLBI Correlator library - client applications
  OpenVLBI is an open source library for astronomical interferometers.
  with OpenVLBI astronomers can join together more telescopes to observe
@@ -88,14 +86,12 @@ Description: OpenVLBI Correlator library - client applications
  .
  This package contains the client application.
 
-Package: libopendsp1
+Package: libopendsp3
 Section: libs
 Architecture: any
 Multi-Arch: same
 Depends: ${shlibs:Depends}, ${misc:Depends},
 Pre-Depends: ${misc:Pre-Depends}
-Replaces: libopenvlbi1 (<< 1.23)
-Breaks: libopenvlbi1 (<< 1.23)
 Description: OpenDSP signal processing library
  OpenDSP is an open source signal processing library.
  It contains methods and routines for signal processing
@@ -106,11 +102,9 @@ Description: OpenDSP signal processing library
 Package: libopendsp-dev
 Section: libdevel
 Architecture: any
-Depends: libopendsp1 (= ${binary:Version})
+Depends: libopendsp3 (= ${binary:Version})
 	, ${shlibs:Depends}, ${misc:Depends},
 Pre-Depends: ${misc:Pre-Depends}
-Replaces: libopenvlbi1-dev (<< 1.23)
-Breaks: libopenvlbi1-dev (<< 1.23)
 Description: OpenDSP signal processing library - development files
  OpenDSP is an open source signal processing library.
  It contains methods and routines for signal processing
@@ -124,8 +118,6 @@ Architecture: all
 Multi-Arch: foreign
 Depends: ${shlibs:Depends}, ${misc:Depends},
 Pre-Depends: ${misc:Pre-Depends}
-Replaces: libopenvlbi1 (<< 1.23)
-Breaks: libopenvlbi1 (<< 1.23)
 Description: OpenVLBI correlator - data
  OpenVLBI is an open source correlator for astronomical interferometers.
  with OpenVLBI astronomers can join together more telescopes to observe
@@ -138,9 +130,9 @@ Package: openvlbi
 Architecture: all
 Depends: openvlbi-bin (>= ${source:Version})
 	, openvlbi-data (>= ${source:Version})
-	, libopendsp1 (>= ${source:Version})
+	, libopendsp3 (>= ${source:Version})
 	, libopendsp-dev (>= ${source:Version})
-	, libopenvlbi1 (>= ${source:Version})
+	, libopenvlbi3 (>= ${source:Version})
 	, libopenvlbi-dev (>= ${source:Version})
 	, ${shlibs:Depends}, ${misc:Depends}
 Description: correlator for OpenVLBI
