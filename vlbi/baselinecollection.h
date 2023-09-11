@@ -1,19 +1,19 @@
 /*  OpenVLBI - Open Source Very Long Baseline Interferometry
-    Copyright © 2017-2019  Ilia Platone
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <http://www.gnu.org/licenses/>.
-
+*   Copyright © 2017-2023  Ilia Platone
+*
+*   This program is free software; you can redistribute it and/or modify
+*   it under the terms of the GNU General Public License as published by
+*   the Free Software Foundation; either version 2 of the License, or
+*   (at your option) any later version.
+*
+*   This program is distributed in the hope that it will be useful,
+*   but WITHOUT ANY WARRANTY; without even the implied warranty of
+*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+*   GNU General Public License for more details.
+*
+*   You should have received a copy of the GNU General Public License along
+*   with this program; if not, write to the Free Software Foundation, Inc.,
+*   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
 #ifndef _BASELINECOLLECTION_H
@@ -26,20 +26,21 @@
 class BaselineCollection : public VLBICollection
 {
     public:
-        BaselineCollection(NodeCollection *nodes);
+        BaselineCollection(NodeCollection *nodes, int order = 2);
         ~BaselineCollection();
-        void Update();
-        void Add(VLBIBaseline *element);
-        void RemoveAt(int index);
-        VLBIBaseline *Get(const char* name);
-        void Remove(const char* element);
-        void Clear();
-        VLBIBaseline * At(int index);
-        bool Contains(const char *element);
-        int IndexOf(VLBIBaseline *element);
-        void SetTarget(double *target);
+        void update();
+        void add(VLBIBaseline *element);
+        void removeAt(int index);
+        VLBIBaseline *get(const char* name);
+        void remove(const char* element);
+        void clear();
+        VLBIBaseline * at(int index);
+        bool contains(const char *element);
+        int indexOf(VLBIBaseline *element);
+        void setTarget(double *target);
         void setRa(double ra);
         void setDec(double dec);
+        void setDistance(double dist);
         inline double getRa()
         {
             return Ra;
@@ -48,9 +49,9 @@ class BaselineCollection : public VLBICollection
         {
             return Dec;
         }
-        void SetFrequency(double frequency);
-        void SetSampleRate(double samplerate);
-        void SetDelegate(vlbi_func2_t delegate);
+        void setFrequency(double frequency);
+        void setSampleRate(double samplerate);
+        void setDelegate(vlbi_func2_t delegate);
         void setRelative(bool rel);
         inline void setStream(dsp_stream_p stream)
         {
@@ -90,14 +91,25 @@ class BaselineCollection : public VLBICollection
             dsp_stream_alloc_buffer(getStream(), getStream()->len);
             dsp_buffer_set(getStream()->buf, getStream()->len, 0);
         }
+        inline int getCorrelationOrder()
+        {
+            return correlation_order;
+        }
+        inline void setCorrelationOrder(int order)
+        {
+            correlation_order = fmax(order, fmin(getNodes()->count(), 2));
+            if(getNodes()->count() < correlation_order) return;
+            update();
+        }
         inline bool isRelative()
         {
             return relative;
         }
 
     protected:
+        int correlation_order;
         bool relative;
-        double Ra, Dec;
+        double Ra, Dec, Dist;
         NodeCollection *Nodes;
         int width { 128 };
         int height { 128 };

@@ -1,19 +1,19 @@
 /*  OpenVLBI - Open Source Very Long Baseline Interferometry
-*   Copyright © 2017-2022  Ilia Platone
+*   Copyright © 2017-2023  Ilia Platone
 *
-*   This program is free software; you can redistribute it and/or
-*   modify it under the terms of the GNU Lesser General Public
-*   License as published by the Free Software Foundation; either
-*   version 3 of the License, or (at your option) any later version.
+*   This program is free software; you can redistribute it and/or modify
+*   it under the terms of the GNU General Public License as published by
+*   the Free Software Foundation; either version 2 of the License, or
+*   (at your option) any later version.
 *
 *   This program is distributed in the hope that it will be useful,
 *   but WITHOUT ANY WARRANTY; without even the implied warranty of
-*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-*   Lesser General Public License for more details.
+*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+*   GNU General Public License for more details.
 *
-*   You should have received a copy of the GNU Lesser General Public License
-*   along with this program; if not, write to the Free Software Foundation,
-*   Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+*   You should have received a copy of the GNU General Public License along
+*   with this program; if not, write to the Free Software Foundation, Inc.,
+*   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
 #include <cstdio>
@@ -23,7 +23,7 @@
 #include "baselinecollection.h"
 
 
-BaselineCollection::BaselineCollection(NodeCollection *nodes) : VLBICollection::VLBICollection()
+BaselineCollection::BaselineCollection(NodeCollection *nodes, int order) : VLBICollection::VLBICollection()
 {
     Nodes = nodes;
     Stream = dsp_stream_new();
@@ -33,123 +33,148 @@ BaselineCollection::BaselineCollection(NodeCollection *nodes) : VLBICollection::
     setWidth(128);
     setHeight(128);
     dsp_buffer_set(getStream()->buf, getStream()->len, 0);
+    setCorrelationOrder(order);
 }
 
 BaselineCollection::~BaselineCollection()
 {
-    for(int i = 0; i < Count(); i++)
-    {
-        At(i)->~VLBIBaseline();
-    }
+    dsp_stream_free_buffer(getStream());
+    dsp_stream_free(getStream());
+    this->clear();
 }
 
-void BaselineCollection::Update()
+void BaselineCollection::update()
 {
-    this->Clear();
-    for(int i = 0; i < getNodes()->Count(); i++)
+    if(getNodes()->count() < 2) return;
+    this->clear();
+    for(int i = 0; i < getNodes()->count() * (getNodes()->count() - 1) / 2; i++)
     {
-        for(int l = i + 1; l < getNodes()->Count(); l++)
-        {
-            VLBINode* node1 = getNodes()->At(i);
-            VLBINode* node2 = getNodes()->At(l);
-            VLBIBaseline *b = new VLBIBaseline(node1, node2);
-            b->getStream()->parent = Stream;
-            this->Add(b);
+        VLBINode** nodes = (VLBINode**)malloc(sizeof(VLBINode*) * getCorrelationOrder());
+        char name[DSP_NAME_SIZE * getCorrelationOrder() + getCorrelationOrder()];
+        for(int o = 0; o < getCorrelationOrder(); o++) {
+            int idx = (i + o * (i / getNodes()->count() + 1)) % getNodes()->count();
+            nodes[o] = getNodes()->at(idx);
+            if(o == 0)
+                sprintf(name, "%s", nodes[o]->getName());
+            else {
+                strcat(name, "*");
+                strcat(name, nodes[o]->getName());
+            }
         }
+        VLBIBaseline *b = new VLBIBaseline(nodes, getCorrelationOrder());
+        if(!this->contains(name))
+            this->add(b);
+        else
+            b->~VLBIBaseline();
     }
     setRelative(isRelative());
     setRa(getRa());
     setDec(getDec());
 }
 
-void BaselineCollection::Add(VLBIBaseline * element)
+void BaselineCollection::add(VLBIBaseline * element)
 {
     element->getStream()->parent = Stream;
-    VLBICollection::Add(element, element->getName());
+    VLBICollection::add(element, element->getName());
 }
 
-void BaselineCollection::Remove(const char* name)
+void BaselineCollection::remove(const char* name)
 {
-    VLBICollection::Remove(name);
+    VLBICollection::remove(name);
+    setCorrelationOrder(getCorrelationOrder());
 }
 
-void BaselineCollection::Clear()
+void BaselineCollection::clear()
 {
+    for(int i = 0; i < count(); i++)
+    {
+        at(i)->~VLBIBaseline();
+    }
+    VLBICollection::clear();
 }
 
-VLBIBaseline * BaselineCollection::Get(const char* name)
+VLBIBaseline * BaselineCollection::get(const char* name)
 {
-    return (VLBIBaseline *)VLBICollection::Get(name);
+    return (VLBIBaseline *)VLBICollection::get(name);
 }
 
-VLBIBaseline * BaselineCollection::At(int index)
+VLBIBaseline * BaselineCollection::at(int index)
 {
-    return (VLBIBaseline *)(VLBICollection::At(index));
+    return (VLBIBaseline *)(VLBICollection::at(index));
 }
 
-bool BaselineCollection::Contains(const char* element)
+bool BaselineCollection::contains(const char* element)
 {
-    return VLBICollection::Contains(element);
+    return VLBICollection::contains(element);
 }
 
-void BaselineCollection::SetTarget(double *target)
+void BaselineCollection::setTarget(double *target)
 {
     memcpy(Stream->target, target, sizeof(double) * 3);
-    for(int i = 0; i < Count(); i++)
+    for(int i = 0; i < count(); i++)
     {
-        At(i)->setTarget(Stream->target);
+        at(i)->setTarget(Stream->target);
     }
 }
 
 void BaselineCollection:: setRa(double ra)
 {
     Ra = ra;
-    for(int i = 0; i < Count(); i++)
+    for(int i = 0; i < count(); i++)
     {
-        At(i)->setRa(ra);
+        at(i)->setRa(ra);
     }
 }
 
 void BaselineCollection:: setDec(double dec)
 {
     Dec = dec;
-    for(int i = 0; i < Count(); i++)
+    for(int i = 0; i < count(); i++)
     {
-        At(i)->setDec(dec);
+        at(i)->setDec(dec);
     }
 }
 
-void BaselineCollection::SetFrequency(double frequency)
+void BaselineCollection:: setDistance(double dist)
+{
+    Dist = dist;
+    for(int i = 0; i < count(); i++)
+    {
+        at(i)->setDistance(dist);
+    }
+}
+
+void BaselineCollection::setFrequency(double frequency)
 {
     Stream->wavelength = vlbi_astro_mean_speed(0) / frequency;
-    for(int i = 0; i < Count(); i++)
+    for(int i = 0; i < count(); i++)
     {
-        At(i)->setWaveLength(vlbi_astro_mean_speed(0) / frequency);
+        at(i)->setWaveLength(vlbi_astro_mean_speed(0) / frequency);
     }
 }
 
 void BaselineCollection::setRelative(bool rel)
 {
     relative = rel;
-    for(int i = 0; i < Count(); i++)
+    for(int i = 0; i < count(); i++)
     {
-        At(i)->setRelative(rel);
+        at(i)->setRelative(rel);
     }
 }
 
-void BaselineCollection::SetSampleRate(double samplerate)
+void BaselineCollection::setSampleRate(double samplerate)
 {
     Stream->samplerate = samplerate;
-    for(int i = 0; i < Count(); i++)
+    for(int i = 0; i < count(); i++)
     {
-        At(i)->setSampleRate(samplerate);
+        at(i)->setSampleRate(samplerate);
     }
 }
 
-void BaselineCollection::SetDelegate(vlbi_func2_t delegate)
+void BaselineCollection::setDelegate(vlbi_func2_t delegate)
 {
-    for(int i = 0; i < Count(); i++)
+    for(int i = 0; i < count(); i++)
     {
-        At(i)->setDelegate(delegate);
+        at(i)->setDelegate(delegate);
     }
 }

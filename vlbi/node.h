@@ -1,19 +1,19 @@
 /*  OpenVLBI - Open Source Very Long Baseline Interferometry
-    Copyright © 2017-2019  Ilia Platone
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <http://www.gnu.org/licenses/>.
-
+*   Copyright © 2017-2023  Ilia Platone
+*
+*   This program is free software; you can redistribute it and/or modify
+*   it under the terms of the GNU General Public License as published by
+*   the Free Software Foundation; either version 2 of the License, or
+*   (at your option) any later version.
+*
+*   This program is distributed in the hope that it will be useful,
+*   but WITHOUT ANY WARRANTY; without even the implied warranty of
+*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+*   GNU General Public License for more details.
+*
+*   You should have received a copy of the GNU General Public License along
+*   with this program; if not, write to the Free Software Foundation, Inc.,
+*   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
 #ifndef _NODE_H
@@ -101,14 +101,15 @@ class VLBINode
             getStream()->starttimeutc.tv_nsec = (starttime - getStream()->starttimeutc.tv_sec) * 1000000000.0;
         }
 
-        inline void setTarget(double horiz, double vert)
+        inline void setTarget(double horiz, double vert, double dist = DBL_MAX)
         {
             getStream()->target[0] = horiz;
             getStream()->target[1] = vert;
+            getStream()->target[2] = dist;
         }
         inline void setTarget(double *target)
         {
-            memcpy(getStream()->target, target, sizeof(double) * 2);
+            memcpy(getStream()->target, target, sizeof(double) * 3);
         }
         inline void setLocation(double *coords)
         {
@@ -147,7 +148,7 @@ class VLBINode
         double Location[3];
         bool Geo;
         dsp_stream_p Stream;
-        char *Name;
+        char Name[DSP_NAME_SIZE];
         int Index;
 };
 

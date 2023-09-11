@@ -1,19 +1,19 @@
 /*  OpenVLBI - Open Source Very Long Baseline Interferometry
-*   Copyright © 2017-2022  Ilia Platone
+*   Copyright © 2017-2023  Ilia Platone
 *
-*   This program is free software; you can redistribute it and/or
-*   modify it under the terms of the GNU Lesser General Public
-*   License as published by the Free Software Foundation; either
-*   version 3 of the License, or (at your option) any later version.
+*   This program is free software; you can redistribute it and/or modify
+*   it under the terms of the GNU General Public License as published by
+*   the Free Software Foundation; either version 2 of the License, or
+*   (at your option) any later version.
 *
 *   This program is distributed in the hope that it will be useful,
 *   but WITHOUT ANY WARRANTY; without even the implied warranty of
-*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-*   Lesser General Public License for more details.
+*   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+*   GNU General Public License for more details.
 *
-*   You should have received a copy of the GNU Lesser General Public License
-*   along with this program; if not, write to the Free Software Foundation,
-*   Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+*   You should have received a copy of the GNU General Public License along
+*   with this program; if not, write to the Free Software Foundation, Inc.,
+*   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
 #include <cstdio>
@@ -26,39 +26,49 @@
 NodeCollection::NodeCollection() : VLBICollection::VLBICollection()
 {
     relative = false;
-    baselines = new BaselineCollection(this);
     models = new ModelCollection();
+    baselines = new BaselineCollection(this);
+    setCorrelationOrder(2);
 }
 
 NodeCollection::~NodeCollection()
 {
 }
 
-void NodeCollection::Add(VLBINode * element)
+BaselineCollection* NodeCollection::getBaselines()
 {
-    VLBICollection::Add(element, element->getName());
-    baselines->Update();
+    for(int x = 0; x < baselines->count(); x++)
+    {
+        memcpy(baselines->at(x)->stationLocation()->coordinates, station.coordinates, sizeof(dsp_location));
+    }
+    return baselines;
 }
 
-void NodeCollection::Remove(const char* name)
+void NodeCollection::add(VLBINode * element)
 {
-    VLBICollection::Remove(name);
-    baselines->Update();
+    VLBICollection::add(element, element->getName());
+    setCorrelationOrder(getCorrelationOrder());
 }
 
-VLBINode * NodeCollection::Get(const char* name)
+void NodeCollection::remove(const char* name)
 {
-    return (VLBINode *)VLBICollection::Get(name);
+    VLBICollection::remove(name);
+    setCorrelationOrder(getCorrelationOrder());
 }
 
-VLBINode * NodeCollection::At(int index)
+VLBINode * NodeCollection::get(const char* name)
 {
-    return (VLBINode *)(VLBICollection::At(index));
+    return (VLBINode *)VLBICollection::get(name);
 }
 
-bool NodeCollection::Contains(const char* element)
+VLBINode * NodeCollection::at(int index)
 {
-    return VLBICollection::Contains(element);
+    return (VLBINode *)(VLBICollection::at(index));
+}
+
+bool NodeCollection::contains(const char* element)
+{
+    return VLBICollection::contains(element);
 }
 
 void NodeCollection::setRelative(bool value)
@@ -66,13 +76,16 @@ void NodeCollection::setRelative(bool value)
     relative = value;
     if(value)
     {
-        for(int x = 0; x < Count(); x++)
+        for(int x = 0; x < count(); x++)
         {
-            memcpy(At(x)->stationLocation().coordinates, station.coordinates, sizeof(dsp_location));
-        }
-        for(int x = 0; x < getBaselines()->Count(); x++)
-        {
-            memcpy(getBaselines()->At(x)->stationLocation()->coordinates, station.coordinates, sizeof(dsp_location));
+            memcpy(at(x)->stationLocation().coordinates, station.coordinates, sizeof(dsp_location));
         }
     }
+}
+
+void NodeCollection::setCorrelationOrder(int order)
+{
+    correlation_order = fmax(order, fmin(count(), 2));
+    if(count() < correlation_order) return;
+    baselines->setCorrelationOrder(order);
 }

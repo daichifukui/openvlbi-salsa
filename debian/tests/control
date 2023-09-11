@@ -1,0 +1,4 @@
+Tests: coverage raw idft
+Depends: openvlbi-bin
+Restrictions: allow-stderr
+Tests-Directory: scripts/
