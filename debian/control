@@ -3,7 +3,7 @@ Section: misc
 Priority: optional
 Maintainer: Debian Astronomy Team <debian-astro-maintainers@lists.alioth.debian.org>
 Uploaders: Thorsten Alteholz <debian@alteholz.de>
-Build-Depends: debhelper-compat (= 13)
+Build-Depends: dpkg-dev (>= 1.22.5), debhelper-compat (= 13)
 	, cmake
  	, cmake-data
 	, libindi-dev (>= 1.8.8)
@@ -20,7 +20,10 @@ Rules-Requires-Root: no
 Vcs-Browser: https://salsa.debian.org/debian-astro-team/openvlbi
 Vcs-Git: https://salsa.debian.org/debian-astro-team/openvlbi.git
 
-Package: libopenvlbi3
+Package: libopenvlbi3t64
+Provides: ${t64:Provides}
+Replaces: libopenvlbi3
+Breaks: libopenvlbi3 (<< ${source:Version})
 Section: libs
 Architecture: any
 Multi-Arch: same
@@ -43,7 +46,7 @@ Section: libdevel
 Architecture: any
 Multi-Arch: same
 Depends: ${shlibs:Depends}, ${misc:Depends}
-	, libopenvlbi3 (= ${binary:Version})
+	, libopenvlbi3t64 (= ${binary:Version})
 Pre-Depends: ${misc:Pre-Depends}
 Description: OpenVLBI Correlator library - development files
  OpenVLBI is an open source library for astronomical interferometers.
@@ -73,7 +76,7 @@ Description: OpenVLBI Correlator - documentation
 Package: openvlbi-bin
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
-	, libopenvlbi3 (= ${binary:Version})
+	, libopenvlbi3t64 (= ${binary:Version})
 Description: OpenVLBI Correlator library - client applications
  OpenVLBI is an open source library for astronomical interferometers.
  with OpenVLBI astronomers can join together more telescopes to observe
@@ -86,7 +89,10 @@ Description: OpenVLBI Correlator library - client applications
  .
  This package contains the client application.
 
-Package: libopendsp3
+Package: libopendsp3t64
+Provides: ${t64:Provides}
+Replaces: libopendsp3
+Breaks: libopendsp3 (<< ${source:Version})
 Section: libs
 Architecture: any
 Multi-Arch: same
@@ -102,7 +108,7 @@ Description: OpenDSP signal processing library
 Package: libopendsp-dev
 Section: libdevel
 Architecture: any
-Depends: libopendsp3 (= ${binary:Version})
+Depends: libopendsp3t64 (= ${binary:Version})
 	, ${shlibs:Depends}, ${misc:Depends},
 Pre-Depends: ${misc:Pre-Depends}
 Description: OpenDSP signal processing library - development files
@@ -130,9 +136,9 @@ Package: openvlbi
 Architecture: all
 Depends: openvlbi-bin (>= ${source:Version})
 	, openvlbi-data (>= ${source:Version})
-	, libopendsp3 (>= ${source:Version})
+	, libopendsp3t64 (>= ${source:Version})
 	, libopendsp-dev (>= ${source:Version})
-	, libopenvlbi3 (>= ${source:Version})
+	, libopenvlbi3t64 (>= ${source:Version})
 	, libopenvlbi-dev (>= ${source:Version})
 	, ${shlibs:Depends}, ${misc:Depends}
 Description: correlator for OpenVLBI

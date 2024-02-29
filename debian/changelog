@@ -1,3 +1,10 @@
+openvlbi (3.0.2-2.1) unstable; urgency=medium
+
+  * Non-maintainer upload.
+  * Rename libraries for 64-bit time_t transition.  Closes: #1063108
+
+ -- Benjamin Drung <bdrung@debian.org>  Thu, 29 Feb 2024 13:03:25 +0000
+
 openvlbi (3.0.2-2) unstable; urgency=medium
 
   * upload to unstable
