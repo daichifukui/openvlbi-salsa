@@ -1,3 +1,9 @@
+openvlbi (3.0.2-3) unstable; urgency=medium
+
+  * debian/control: bump standard to 4.7.0 (no changes)
+
+ -- Thorsten Alteholz <debian@alteholz.de>  Mon, 09 Sep 2024 19:14:12 +0200
+
 openvlbi (3.0.2-2.1) unstable; urgency=medium
 
   * Non-maintainer upload.
