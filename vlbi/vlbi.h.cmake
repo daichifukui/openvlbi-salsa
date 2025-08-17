@@ -347,6 +347,10 @@ typedef struct timespec timespec_t;
 ///Electron charge
 #define ELECTRON 1.602176634E-19
 #endif
+#ifndef PROTON
+///Proton mass
+#define PROTON 1.67262192E-24
+#endif
 #ifndef CANDLE
 ///Standard candle (W)
 #define CANDLE 0.683
@@ -489,7 +493,7 @@ inline double vlbi_magnitude_correlator_delegate(double x, double y) {
 * \return the phase cross-correlation
 */
 inline double vlbi_phase_correlator_delegate(double x, double y) {
-    return sinxsin(x, y);
+    return fmod(x+y, M_PI*2);
 }
 
 /**\}*/
@@ -842,6 +846,14 @@ DLL_EXPORT void vlbi_stack_models(vlbi_context ctx, const char *name, const char
 * \param model2 The name of the second model to subtract.
 */
 DLL_EXPORT void vlbi_diff_models(vlbi_context ctx, const char *name, const char *model1, const char *model2);
+
+/**
+* \brief Compare two models and obtain a comparison score.
+* \param ctx The OpenVLBI context
+* \param model1 The name of the first model.
+* \param model2 The name of the second model.
+*/
+DLL_EXPORT double vlbi_compare_models(vlbi_context ctx, const char *model1, const char *model2);
 
 /**
 * \brief Shift a model by its dimensions.
