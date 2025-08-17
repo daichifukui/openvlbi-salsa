@@ -1,4 +1,5 @@
 usr/include/OpenVLBI/*vlbi*.h
 usr/lib/*/*.a
 usr/lib/*/libopenvlbi*.so
+usr/lib/*/libvlbi*.so
 usr/share/cmake-*/Modules/FindVLBI.cmake usr/share/cmake

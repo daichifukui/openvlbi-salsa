@@ -8,7 +8,7 @@ License: GPL-2
 
 Files: debian/*
 Copyright: 2018, Ilia Platone <info@iliaplatone.com>
-           2021-2024, Thorsten Alteholz <debian@alteholz.de>
+           2021-2025, Thorsten Alteholz <debian@alteholz.de>
 License: GPL-2
 
 Files: vlbi/base64_luts.h

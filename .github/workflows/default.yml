@@ -1,13 +1,25 @@
-
 name: Linux
-on: [push, pull_request, workflow_dispatch]
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'master'
+  pull_request:
+    branches:
+      - 'master'
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-20.04
 
     strategy:
       fail-fast: false
+      matrix:
+        container: ["ubuntu", "debian", "debian-386", "fedora"]
+
+    container:
+      image: ghcr.io/iliaplatone/${{ matrix.container }}
 
     steps:
       - name: Get Sources
@@ -29,13 +41,13 @@ jobs:
             scripts/json_to_image.sh scripts/idft.json tests/synthesis_delay_idft
 
       - name: Debs
-        uses: actions/upload-artifact@v2
+        uses: actions/upload-artifact@v4
         with:
           name: packages
           path: OpenVLBI/packages
 
       - name: Tests
-        uses: actions/upload-artifact@v2
+        uses: actions/upload-artifact@v4
         with:
           name: tests
           path: OpenVLBI/tests
