@@ -1,0 +1,32 @@
+Description: Do not link shared libraries with -pie
+ CMakeCommon.cmake added -pie to CMAKE_SHARED_LINKER_FLAGS as well as to
+ CMAKE_EXE_LINKER_FLAGS. When both -shared and -pie are given, GCC honours
+ the last one. Up to CMake 4.0 -shared came last, which hid the mistake.
+ Since CMake 4.1 the user supplied linker flags come after -shared, so the
+ libraries were linked as executables and the build failed.
+ .
+ Only pass -pie when linking executables.
+Origin: vendor
+Bug-Debian: https://bugs.debian.org/1125650
+Forwarded: no
+Last-Update: 2026-12-27
+---
+This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
+--- a/cmake_modules/CMakeCommon.cmake
++++ b/cmake_modules/CMakeCommon.cmake
+@@ -41,11 +41,12 @@ IF (UNIX OR APPLE OR ANDROID)
+     IF (NOT APPLE)
+         SET(SEC_LINK_FLAGS "${SEC_LINK_FLAGS} -Wl,-z,nodump -Wl,-z,noexecstack -Wl,-z,relro -Wl,-z,now")
+     ENDIF ()
+-    IF (NOT ANDROID AND NOT APPLE)
+-        SET(SEC_LINK_FLAGS "${SEC_LINK_FLAGS} -pie")
+-    ENDIF ()
+     SET(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${SEC_LINK_FLAGS}")
+     SET(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${SEC_LINK_FLAGS}")
++    # -pie is only valid for executables; it must not reach shared libraries
++    IF (NOT ANDROID AND NOT APPLE)
++        SET(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -pie")
++    ENDIF ()
+ ENDIF ()
+ 
+ # Warning, debug and linker flags

@@ -1,0 +1,23 @@
+Description: Link against libm
+ The targets are linked against ${M_LIB}, but this variable was never set.
+ libopendsp uses acos, sqrt, pow and others, so it ended up without a
+ dependency on libm (dpkg-shlibdeps: "symbol acos ... found in none of the
+ libraries").
+Origin: vendor
+Bug-Debian: https://bugs.debian.org/1125650
+Forwarded: no
+Last-Update: 2026-12-27
+---
+This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -12,6 +12,9 @@ find_package(JPEG REQUIRED)
+ find_package(FFTW3 REQUIRED)
+ find_package(Threads REQUIRED)
+ find_package( OpenCV REQUIRED )
++if(UNIX)
++set(M_LIB m)
++endif(UNIX)
+ option(CMAKE_BUILD_RPATH_USE_ORIGIN "rpath issue fix" ON)
+ option(WITH_DATA "Add OpenVLBI data" On)
+ option(WITH_DOCS "Add OpenVLBI documentation" On)

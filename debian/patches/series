@@ -1,0 +1,2 @@
+no-pie-for-shared-libraries.patch
+link-libm.patch
