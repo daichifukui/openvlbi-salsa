@@ -1,0 +1,11 @@
+Document: openvlbi
+Title: OpenVLBI API Reference
+Author: Ilia Platone
+Abstract: This manual describes the application programming interface of
+ OpenVLBI and OpenDSP, libraries for astronomical interferometry and signal
+ processing.
+Section: Programming/C++
+
+Format: HTML
+Index: /usr/share/doc/libopenvlbi-dev/html/index.html
+Files: /usr/share/doc/libopenvlbi-dev/html/*

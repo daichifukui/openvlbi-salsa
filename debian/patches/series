@@ -3,3 +3,4 @@ link-libm.patch
 fix-dft-memory-corruption.patch
 port-vlbi-server-indi.patch
 build-vlbi-server-indi.patch
+no-remote-badges-in-doc.patch

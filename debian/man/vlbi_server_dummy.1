@@ -1,0 +1,207 @@
+.TH VLBI_SERVER_DUMMY 1 "2026-12-28" "OpenVLBI 3.0.3" "User Commands"
+.SH NAME
+vlbi_server_dummy \- OpenVLBI correlator controlled by text commands
+.SH SYNOPSIS
+.B vlbi_server_dummy
+.RB [ \-t
+.IR max_threads ]
+.RB [ \-f
+.IR obs_file ]
+.RB [ \-o
+.IR out_file ]
+.RB [ \-v ]...
+.br
+.B vlbi_server_dummy \-h
+.SH DESCRIPTION
+.B vlbi_server_dummy
+is the basic OpenVLBI server.
+It reads commands from the standard input, combines the data of the nodes
+(telescopes or antennas) that were added to a context, and creates
+.I models
+from them, for example a plot of the UV plane.
+Models can be exported as pictures.
+.PP
+Each command consists of a newline terminated line, followed by a NUL byte:
+.PP
+.RS
+.I command argument value
+.RE
+.PP
+Values with several fields are separated by commas and must not contain
+spaces.
+A context has to be added and selected before any other command is used.
+.SH OPTIONS
+.TP
+.BI \-t " max_threads"
+Use at most this number of threads.
+.TP
+.BI \-f " obs_file"
+Read the commands from
+.I obs_file
+instead of the standard input.
+The file has to be writable, see
+.BR BUGS .
+.TP
+.BI \-o " out_file"
+Append the exported models to
+.I out_file
+instead of writing them to the standard output.
+.TP
+.B \-v
+Print more messages to the standard error.
+This option can be repeated.
+.TP
+.B \-h
+Exit with status 1.
+The usage is only printed if
+.B \-v
+is given before this option.
+.SH COMMANDS
+.SS Contexts
+.TP
+.BI "add context " name
+Add a context.
+.TP
+.BI "set context " name
+Select the context that is used by the following commands.
+.TP
+.BI "del context " name
+Remove a context.
+.SS Observation
+.TP
+.BI "set frequency " value
+Set the observed frequency in Hz.
+.TP
+.BI "set samplerate " value
+Set the sampling rate of the nodes.
+.TP
+.BI "set bitspersample " value
+Set the sample size: 8, 16, 32 or 64 for integers, \-32 or \-64 for floating
+point numbers.
+.TP
+.BI "set target " ra , dec
+Set the celestial coordinates of the target.
+.TP
+.BI "set location " latitude , longitude , elevation
+Set the reference station for nodes with
+.B xyz
+locations.
+The fractional parts of the numbers are ignored.
+.TP
+.BI "set resolution " width x height
+Set the size of new plots.
+.SS Nodes
+.TP
+.BI "add node " name ,\fBgeo\fR|\fBxyz\fR, latitude\fR|\fPx , longitude\fR|\fPy , elevation\fR|\fPz , data , date
+Add a node.
+.I data
+contains the base64 encoded samples,
+.I date
+is the start of the observation, for example 2024\-01\-01T00:00:00.
+.TP
+.BI "del node " name
+Remove a node.
+.SS Models
+.TP
+.BI "add plot " name ,\fBsynthesis\fR|\fBmovingbase\fR,\fBdelay\fR|\fBnodelay\fR,\fBraw\fR|\fBcoverage\fR
+Add a model with the plot of all baselines during the observation.
+.B synthesis
+is used for aperture synthesis.
+.B delay
+calculates the delays between the nodes, with
+.B nodelay
+they are expected to be synchronized already.
+.B raw
+plots the correlation degrees,
+.B coverage
+only marks the covered parts of the UV plane.
+.TP
+.BI "add model " name ,\fBjpeg\fR|\fBpng\fR|\fBfits\fR, data
+Add a model from a base64 encoded picture.
+.TP
+.BI "add dft " model , magnitude , phase
+Add the models
+.I magnitude
+and
+.I phase
+with the Fourier transform of
+.IR model .
+.TP
+.BI "add idft " model , magnitude , phase
+Add
+.I model
+with the inverse Fourier transform of
+.I magnitude
+and
+.IR phase .
+.TP
+.BI "set mask " name , model , mask
+Multiply
+.I model
+by
+.I mask
+and save the result as
+.IR name .
+.TP
+.BI "set shifted " name
+Shift a model by half of its dimensions.
+.TP
+.BI "get model " name ,\fBjpeg\fR|\fBpng\fR|\fBfits\fR
+Write the base64 encoded model to the output.
+.TP
+.BI "del model " name
+Remove a model.
+.SS Other commands
+.TP
+.BR "get models " | " get nodes " | " get baselines"
+List the models, nodes or baselines of the context, see
+.BR BUGS .
+.TP
+.B quit
+Terminate the program.
+.SH ENVIRONMENT
+.TP
+.BR TMPDIR ", " TMP ", " TEMP
+The directory for temporary files.
+The first one that is set is used, the default is
+.IR /tmp .
+.SH EXAMPLES
+Add a picture as a model, and save its Fourier transform:
+.PP
+.nf
+.RS
+printf '%s\en\e0' 'add context test' 'set context test' \e
+    "add model pic,png,$(base64 \-w0 picture.png)" \e
+    'add dft pic,mag,phase' 'get model mag,png' quit |
+    vlbi_server_dummy \-o mag.b64
+base64 \-d mag.b64 > mag.png
+.RE
+.fi
+.SH BUGS
+Nothing is written to the standard output if it was opened for writing only,
+which is the case for pipes and shell redirections.
+Use
+.B \-o
+instead.
+.PP
+Models that are exported in the
+.B fits
+format are empty.
+.PP
+.B add node
+can crash, as the program expects one location per sample.
+.PP
+The commands that list models, nodes and baselines are ignored unless they are
+followed by an additional word, as in
+.BR "get models all" .
+The list is then written to the input, so that it gets lost or is added to
+.IR obs_file .
+.SH SEE ALSO
+.BR vlbi_server_indi (1),
+.BR vlbi_server_json (1)
+.PP
+.UR https://iliaplatone.github.io/OpenVLBI/
+.UE
+.SH AUTHOR
+OpenVLBI was written by Ilia Platone.
+This manual page was written for the Debian project, but may be used by others.

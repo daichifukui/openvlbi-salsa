@@ -9,6 +9,17 @@ openvlbi (3.0.3-2) UNRELEASED; urgency=medium
                     build-vlbi-server-indi.patch to build vlbi_server_indi
   * debian/openvlbi-bin.install: list all programs, so that a missing one
                     does not go unnoticed
+  * debian/patches: add no-remote-badges-in-doc.patch to avoid a privacy
+                    breach in the API documentation
+  * debian/man: add manual pages for all programs in openvlbi-bin
+  * debian/*.symbols: add symbols files for all libraries
+  * debian/libopenvlbi-doc.doc-base: register the API documentation
+  * debian/lib*.lintian-overrides: remove unused overrides
+  * debian/watch: update to version 5
+  * debian/control: bump standard to 4.7.4 (no changes)
+  * debian/control: use dh14
+  * debian/control: remove Priority: and Rules-Requires-Root:, as both are set
+                    to the default value
 
  -- Debian Astronomy Team <debian-astro-maintainers@lists.alioth.debian.org>  Mon, 28 Dec 2026 03:00:00 +0000
 

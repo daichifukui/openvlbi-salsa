@@ -1,0 +1,282 @@
+libopenvlbi.so.3 libopenvlbi3t64 #MINVER#
+* Build-Depends-Package: libopenvlbi-dev
+ from64tobits@Base 3.0.2
+ from64tobits_fast@Base 3.0.2
+ to64frombits@Base 3.0.2
+ vlbi_add_model@Base 3.0.2
+ vlbi_add_model_from_fits@Base 3.0.2
+ vlbi_add_model_from_jpeg@Base 3.0.2
+ vlbi_add_model_from_png@Base 3.0.2
+ vlbi_add_node@Base 3.0.2
+ vlbi_add_node_from_fits@Base 3.0.2
+ vlbi_add_nodes_from_sdfits@Base 3.0.2
+ vlbi_apply_convolution_matrix@Base 3.0.2
+ vlbi_apply_mask@Base 3.0.2
+ vlbi_astro_align_spectra@Base 3.0.2
+ vlbi_astro_alt_az_from_ra_dec@Base 3.0.2
+ vlbi_astro_create_reference_catalog@Base 3.0.2
+ vlbi_astro_diff_spectra@Base 3.0.2
+ vlbi_astro_estimate_brightness_temperature@Base 3.0.2
+ vlbi_astro_estimate_distance_parallax@Base 3.0.2
+ vlbi_astro_estimate_distance_ratio@Base 3.0.2
+ vlbi_astro_estimate_flux@Base 3.0.2
+ vlbi_astro_estimate_luminosity_ratio@Base 3.0.2
+ vlbi_astro_estimate_redshift@Base 3.0.2
+ vlbi_astro_estimate_size_ratio@Base 3.0.2
+ vlbi_astro_estimate_size_transient@Base 3.0.2
+ vlbi_astro_estimate_temperature@Base 3.0.2
+ vlbi_astro_estimate_temperature_ratio@Base 3.0.2
+ vlbi_astro_flux_ratio@Base 3.0.2
+ vlbi_astro_get_alt_az_coordinates@Base 3.0.2
+ vlbi_astro_get_local_hour_angle@Base 3.0.2
+ vlbi_astro_load_spectra_catalog@Base 3.0.2
+ vlbi_astro_load_spectrum@Base 3.0.2
+ vlbi_astro_mean_speed@Base 3.0.2
+ vlbi_astro_redshift_adjust@Base 3.0.2
+ vlbi_astro_save_spectrum@Base 3.0.2
+ vlbi_astro_scan_spectrum@Base 3.0.2
+ vlbi_compare_models@Base 3.0.3
+ vlbi_copy_model@Base 3.0.2
+ vlbi_copy_node@Base 3.0.2
+ vlbi_del_model@Base 3.0.2
+ vlbi_del_node@Base 3.0.2
+ vlbi_diff_models@Base 3.0.2
+ vlbi_exit@Base 3.0.2
+ vlbi_file_read_fits@Base 3.0.2
+ vlbi_file_read_sdfits@Base 3.0.2
+ vlbi_filter_bp_node@Base 3.0.2
+ vlbi_filter_br_node@Base 3.0.2
+ vlbi_filter_hp_node@Base 3.0.2
+ vlbi_filter_lp_node@Base 3.0.2
+ vlbi_free_baselines@Base 3.0.2
+ vlbi_get_baseline_stream@Base 3.0.2
+ vlbi_get_baselines@Base 3.0.2
+ vlbi_get_fft@Base 3.0.2
+ vlbi_get_ifft@Base 3.0.2
+ vlbi_get_model@Base 3.0.2
+ vlbi_get_model_to_fits@Base 3.0.2
+ vlbi_get_model_to_jpeg@Base 3.0.2
+ vlbi_get_model_to_png@Base 3.0.2
+ vlbi_get_models@Base 3.0.2
+ vlbi_get_node@Base 3.0.2
+ vlbi_get_nodes@Base 3.0.2
+ vlbi_get_offset@Base 3.0.2
+ vlbi_get_uv_plot@Base 3.0.2
+ vlbi_get_version@Base 3.0.2
+ vlbi_has_model@Base 3.0.2
+ vlbi_has_node@Base 3.0.2
+ vlbi_init@Base 3.0.2
+ vlbi_matrix_calc_3d_projection@Base 3.0.2
+ vlbi_matrix_calc_baseline_center@Base 3.0.2
+ vlbi_matrix_calc_location@Base 3.0.2
+ vlbi_matrix_calc_parametric_projection@Base 3.0.2
+ vlbi_matrix_calc_uv_coordinates@Base 3.0.2
+ vlbi_matrix_estimate_geocentric_elevation@Base 3.0.2
+ vlbi_matrix_estimate_resolution@Base 3.0.2
+ vlbi_matrix_estimate_resolution_zero@Base 3.0.2
+ vlbi_max_threads@Base 3.0.2
+ vlbi_nodes@Base 3.0.3
+ vlbi_set_baseline_buffer@Base 3.0.2
+ vlbi_set_baseline_stream@Base 3.0.2
+ vlbi_set_correlation_order@Base 3.0.2
+ vlbi_set_location@Base 3.0.2
+ vlbi_shift@Base 3.0.2
+ vlbi_stack_models@Base 3.0.2
+ vlbi_time_J2000time_to_lst@Base 3.0.2
+ vlbi_time_J2000time_to_timespec@Base 3.0.2
+ vlbi_time_mktimespec@Base 3.0.2
+ vlbi_time_string_to_timespec@Base 3.0.2
+ vlbi_time_timespec_to_J2000time@Base 3.0.2
+ vlbi_unlock_baseline@Base 3.0.2
+ (c++)"BaselineCollection::BaselineCollection(NodeCollection*, int)@Base" 3.0.2
+ (c++)"BaselineCollection::add(VLBIBaseline*)@Base" 3.0.2
+ (c++)"BaselineCollection::at(int)@Base" 3.0.2
+ (c++)"BaselineCollection::clear()@Base" 3.0.2
+ (c++)"BaselineCollection::contains(VLBINode**)@Base" 3.0.3
+ (c++)"BaselineCollection::contains(char const*)@Base" 3.0.2
+ (c++)"BaselineCollection::contains(char const**)@Base" 3.0.3
+ (c++)"BaselineCollection::get(VLBINode**)@Base" 3.0.3
+ (c++)"BaselineCollection::get(char const*)@Base" 3.0.2
+ (c++)"BaselineCollection::get(char const**)@Base" 3.0.3
+ (c++)"BaselineCollection::remove(char const*)@Base" 3.0.2
+ (c++)"BaselineCollection::setDec(double)@Base" 3.0.2
+ (c++)"BaselineCollection::setDelegate(double (*)(double, double))@Base" 3.0.2
+ (c++)"BaselineCollection::setDistance(double)@Base" 3.0.2
+ (c++)"BaselineCollection::setFrequency(double)@Base" 3.0.2
+ (c++)"BaselineCollection::setRa(double)@Base" 3.0.2
+ (c++)"BaselineCollection::setRelative(bool)@Base" 3.0.2
+ (c++)"BaselineCollection::setSampleRate(double)@Base" 3.0.2
+ (c++)"BaselineCollection::setTarget(double*)@Base" 3.0.2
+ (c++)"BaselineCollection::update()@Base" 3.0.2
+ (c++)"BaselineCollection::~BaselineCollection()@Base" 3.0.2
+ (c++)"ModelCollection::ModelCollection()@Base" 3.0.2
+ (c++)"ModelCollection::add(dsp_stream_t*, char const*)@Base" 3.0.2
+ (c++)"ModelCollection::at(int)@Base" 3.0.2
+ (c++)"ModelCollection::contains(char const*)@Base" 3.0.2
+ (c++)"ModelCollection::get(char const*)@Base" 3.0.2
+ (c++)"ModelCollection::remove(char const*)@Base" 3.0.2
+ (c++)"ModelCollection::~ModelCollection()@Base" 3.0.2
+ (c++)"NodeCollection::NodeCollection()@Base" 3.0.2
+ (c++)"NodeCollection::add(VLBINode*)@Base" 3.0.2
+ (c++)"NodeCollection::at(int)@Base" 3.0.2
+ (c++)"NodeCollection::contains(char const*)@Base" 3.0.2
+ (c++)"NodeCollection::get(char const*)@Base" 3.0.2
+ (c++)"NodeCollection::getBaselines()@Base" 3.0.2
+ (c++)"NodeCollection::remove(char const*)@Base" 3.0.2
+ (c++)"NodeCollection::setCorrelationOrder(int)@Base" 3.0.2
+ (c++)"NodeCollection::setRelative(bool)@Base" 3.0.2
+ (c++)"NodeCollection::~NodeCollection()@Base" 3.0.2
+ (c++)"VLBIBaseline::Correlate(double)@Base" 3.0.2
+ (c++)"VLBIBaseline::Correlate(double*)@Base" 3.0.2
+ (c++)"VLBIBaseline::Correlate(double, double)@Base" 3.0.2
+ (c++)"VLBIBaseline::Correlate(int*)@Base" 3.0.2
+ (c++)"VLBIBaseline::Correlate(int, int)@Base" 3.0.2
+ (c++)"VLBIBaseline::VLBIBaseline(VLBINode**, int)@Base" 3.0.2
+ (c++)"VLBIBaseline::VLBIBaseline(VLBINode*, VLBINode*)@Base" 3.0.2
+ (c++)"VLBIBaseline::getBaseline()@Base" 3.0.2
+ (c++)"VLBIBaseline::getEndTime()@Base" 3.0.2
+ (c++)"VLBIBaseline::getProjection()@Base" 3.0.2
+ (c++)"VLBIBaseline::getStartTime()@Base" 3.0.2
+ (c++)"VLBIBaseline::setTime(double)@Base" 3.0.2
+ (c++)"VLBIBaseline::~VLBIBaseline()@Base" 3.0.2
+ (c++)"VLBICollection::VLBICollection()@Base" 3.0.2
+ (c++)"VLBICollection::add(void*, char const*)@Base" 3.0.2
+ (c++|arch-bits=32)"VLBICollection::at(int)@Base" 3.0.2
+ (c++|arch-bits=64)"VLBICollection::at(long)@Base" 3.0.2
+ (c++)"VLBICollection::clear()@Base" 3.0.2
+ (c++)"VLBICollection::contains(char const*)@Base" 3.0.2
+ (c++)"VLBICollection::count()@Base" 3.0.2
+ (c++)"VLBICollection::defrag()@Base" 3.0.2
+ (c++)"VLBICollection::get(char const*)@Base" 3.0.2
+ (c++)"VLBICollection::remove(char const*)@Base" 3.0.2
+ (c++)"VLBICollection::~VLBICollection()@Base" 3.0.2
+ (c++)"VLBINode::VLBINode(dsp_stream_t*, char const*, int, bool)@Base" 3.0.2
+ (c++)"VLBINode::setSampleRate(double)@Base" 3.0.2
+ (c++)"VLBINode::~VLBINode()@Base" 3.0.2
+ (c++|regex|optional=templinst)"^(void )?std::.*@Base$" 3.0.2
+libvlbi_server.so.3 libopenvlbi3t64 #MINVER#
+* Build-Depends-Package: libopenvlbi-dev
+ VLBI_Server_BandPass@Base 3.0.3
+ VLBI_Server_BandReject@Base 3.0.3
+ VLBI_Server_Convolve@Base 3.0.3
+ VLBI_Server_Copy@Base 3.0.3
+ VLBI_Server_CopyNode@Base 3.0.3
+ VLBI_Server_Dft@Base 3.0.3
+ VLBI_Server_Diff@Base 3.0.3
+ VLBI_Server_HighPass@Base 3.0.3
+ VLBI_Server_Idft@Base 3.0.3
+ VLBI_Server_Init@Base 3.0.3
+ VLBI_Server_LowPass@Base 3.0.3
+ VLBI_Server_Mask@Base 3.0.3
+ VLBI_Server_Parse@Base 3.0.3
+ VLBI_Server_Plot@Base 3.0.3
+ VLBI_Server_Shift@Base 3.0.3
+ VLBI_Server_Stack@Base 3.0.3
+ VLBI_Server_addContext@Base 3.0.3
+ VLBI_Server_addModel@Base 3.0.3
+ VLBI_Server_addNode@Base 3.0.3
+ VLBI_Server_addNodeFromFits@Base 3.0.3
+ VLBI_Server_addNodes@Base 3.0.3
+ VLBI_Server_currentContext@Base 3.0.3
+ VLBI_Server_delContext@Base 3.0.3
+ VLBI_Server_delModel@Base 3.0.3
+ VLBI_Server_delNode@Base 3.0.3
+ VLBI_Server_getBps@Base 3.0.3
+ VLBI_Server_getContext@Base 3.0.3
+ VLBI_Server_getDec@Base 3.0.3
+ VLBI_Server_getDelegate@Base 3.0.3
+ VLBI_Server_getFreq@Base 3.0.3
+ VLBI_Server_getHeight@Base 3.0.3
+ VLBI_Server_getInput@Base 3.0.3
+ VLBI_Server_getModel@Base 3.0.3
+ VLBI_Server_getModels@Base 3.0.3
+ VLBI_Server_getOutput@Base 3.0.3
+ VLBI_Server_getRa@Base 3.0.3
+ VLBI_Server_getSampleRate@Base 3.0.3
+ VLBI_Server_getWidth@Base 3.0.3
+ VLBI_Server_setBps@Base 3.0.3
+ VLBI_Server_setContext@Base 3.0.3
+ VLBI_Server_setCorrelationOrder@Base 3.0.3
+ VLBI_Server_setDec@Base 3.0.3
+ VLBI_Server_setDelegate@Base 3.0.3
+ VLBI_Server_setFreq@Base 3.0.3
+ VLBI_Server_setHeight@Base 3.0.3
+ VLBI_Server_setInput@Base 3.0.3
+ VLBI_Server_setOutput@Base 3.0.3
+ VLBI_Server_setRa@Base 3.0.3
+ VLBI_Server_setSampleRate@Base 3.0.3
+ VLBI_Server_setWidth@Base 3.0.3
+ from64tobits@Base 3.0.3
+ from64tobits_fast@Base 3.0.3
+ main@Base 3.0.3
+ to64frombits@Base 3.0.3
+ (c++)"InstanceCollection::InstanceCollection()@Base" 3.0.3
+ (c++)"InstanceCollection::add(void*, char const*)@Base" 3.0.3
+ (c++)"InstanceCollection::at(int)@Base" 3.0.3
+ (c++)"InstanceCollection::contains(char const*)@Base" 3.0.3
+ (c++)"InstanceCollection::get(char const*)@Base" 3.0.3
+ (c++)"InstanceCollection::remove(char const*)@Base" 3.0.3
+ (c++)"InstanceCollection::~InstanceCollection()@Base" 3.0.3
+ (c++)"SHAREDServer::Init(int, char**)@Base" 3.0.3
+ (c++)"SHAREDServer::Parse()@Base" 3.0.3
+ (c++)"SHAREDServer::SHAREDServer()@Base" 3.0.3
+ (c++)"SHAREDServer::~SHAREDServer()@Base" 3.0.3
+ (c++)"VLBI::Server::BandPass(char const*, char const*, double, double)@Base" 3.0.3
+ (c++)"VLBI::Server::BandReject(char const*, char const*, double, double)@Base" 3.0.3
+ (c++)"VLBI::Server::Convolve(char const*, char const*, char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::Copy(char const*, char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::CopyNode(char const*, char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::Dft(char const*, char const*, char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::Diff(char const*, char const*, char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::HighPass(char const*, char const*, double)@Base" 3.0.3
+ (c++)"VLBI::Server::Idft(char const*, char const*, char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::Init(int, char**)@Base" 3.0.3
+ (c++)"VLBI::Server::LowPass(char const*, char const*, double)@Base" 3.0.3
+ (c++)"VLBI::Server::Mask(char const*, char const*, char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::Parse()@Base" 3.0.3
+ (c++)"VLBI::Server::ParseCommand(char*)@Base" 3.0.3-2~
+ (c++)"VLBI::Server::Plot(char const*, int)@Base" 3.0.3
+ (c++)"VLBI::Server::Server()@Base" 3.0.3
+ (c++)"VLBI::Server::Shift(char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::Stack(char const*, char const*, char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::addContext(char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::addModel(char const*, char*, char*)@Base" 3.0.3
+ (c++)"VLBI::Server::addNode(char const*, char*)@Base" 3.0.3
+ (c++)"VLBI::Server::addNode(char const*, dsp_location_t*, void*, int, timespec, bool)@Base" 3.0.3
+ (c++)"VLBI::Server::addNodes(char const*, char*)@Base" 3.0.3
+ (c++)"VLBI::Server::delContext(char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::delModel(char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::delNode(char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::getContext()@Base" 3.0.3
+ (c++)"VLBI::Server::getModel(char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::getModel(char const*, char*)@Base" 3.0.3
+ (c++)"VLBI::Server::getModels(char**)@Base" 3.0.3
+ (c++)"VLBI::Server::setBps(int)@Base" 3.0.3
+ (c++)"VLBI::Server::setContext(char const*)@Base" 3.0.3
+ (c++)"VLBI::Server::setCorrelationOrder(int)@Base" 3.0.3
+ (c++)"VLBI::Server::setDec(double)@Base" 3.0.3
+ (c++)"VLBI::Server::setFreq(double)@Base" 3.0.3
+ (c++)"VLBI::Server::setHeight(int)@Base" 3.0.3
+ (c++)"VLBI::Server::setRa(double)@Base" 3.0.3
+ (c++)"VLBI::Server::setSampleRate(double)@Base" 3.0.3
+ (c++)"VLBI::Server::setWidth(int)@Base" 3.0.3
+ (c++)"VLBI::Server::~Server()@Base" 3.0.3
+ (c++)"VLBI::server@Base" 3.0.3
+ (c++)"VLBICollection::VLBICollection()@Base" 3.0.3
+ (c++)"VLBICollection::add(void*, char const*)@Base" 3.0.3
+ (c++|arch-bits=32)"VLBICollection::at(int)@Base" 3.0.3
+ (c++|arch-bits=64)"VLBICollection::at(long)@Base" 3.0.3
+ (c++)"VLBICollection::clear()@Base" 3.0.3
+ (c++)"VLBICollection::contains(char const*)@Base" 3.0.3
+ (c++)"VLBICollection::count()@Base" 3.0.3
+ (c++)"VLBICollection::defrag()@Base" 3.0.3
+ (c++)"VLBICollection::get(char const*)@Base" 3.0.3
+ (c++)"VLBICollection::remove(char const*)@Base" 3.0.3
+ (c++)"VLBICollection::~VLBICollection()@Base" 3.0.3
+ (c++)"VLBI_Server_getModel(char const*, char*)@Base" 3.0.3
+ (c++)"typeinfo for SHAREDServer@Base" 3.0.3
+ (c++)"typeinfo for VLBI::Server@Base" 3.0.3
+ (c++)"typeinfo name for SHAREDServer@Base" 3.0.3
+ (c++)"typeinfo name for VLBI::Server@Base" 3.0.3
+ (c++)"vtable for SHAREDServer@Base" 3.0.3
+ (c++)"vtable for VLBI::Server@Base" 3.0.3

@@ -1,0 +1,175 @@
+.TH VLBI_SERVER_JSON 1 "2026-12-28" "OpenVLBI 3.0.3" "User Commands"
+.SH NAME
+vlbi_server_json \- OpenVLBI correlator controlled by JSON objects
+.SH SYNOPSIS
+.B vlbi_server_json
+.RB [ \-t
+.IR max_threads ]
+.RB [ \-f
+.IR obs_file ]
+.RB [ \-o
+.IR out_file ]
+.RB [ \-v ]...
+.br
+.B vlbi_server_json \-h
+.SH DESCRIPTION
+.B vlbi_server_json
+is an OpenVLBI server that reads JSON objects from the standard input.
+It combines the data of several nodes (telescopes or antennas), and creates
+.I models
+from them, for example a plot of the UV plane.
+.PP
+An object ends with a NUL byte or at the end of the input.
+Its members are processed in the given order, and the same name can be used
+several times.
+All values have to be strings, even if they contain numbers.
+.SH OPTIONS
+The options are described in
+.BR vlbi_server_dummy (1).
+.SH MEMBERS
+Unless noted otherwise, the value is an object with the listed members, and all
+of them are required.
+.TP
+.B context
+A string with the name of a context, which is added if necessary and used for
+the following members.
+This has to be the first member.
+.TP
+.B location
+The reference station:
+.BR latitude ", " longitude ", " elevation .
+.TP
+.B fits
+Add a node from a base64 encoded FITS file:
+.BR name ", " buffer .
+.TP
+.B sdfits
+Add nodes from a base64 encoded SDFITS file:
+.BR name ", " buffer .
+.TP
+.B node
+Add a node from raw samples:
+.BR name ", " starttime ", " bitspersample ,
+.B buffer
+with the base64 encoded samples, and
+.B locations
+with the base64 encoded location of each sample.
+.TP
+.B plot
+Add a model with the plot of all baselines during the observation:
+.RS
+.TP
+.B name
+The name of the new model.
+.TP
+.B target
+An object with the coordinates
+.BR ra " and " dec .
+.TP
+.BR frequency ", " samplerate
+The observed frequency and the sampling rate.
+.TP
+.B resolution
+An object with
+.BR width " and " height .
+.TP
+.B projection
+.BR synthesis " or " movingbase .
+.TP
+.B type
+.B coverage
+to only mark the covered parts of the UV plane,
+.B default
+to plot the correlation degrees, or the name of another member of this object.
+That member contains the body of a JavaScript function that correlates the
+values
+.IR a " and " b .
+.TP
+.B adjust_delays
+.BR true " or " 1
+to calculate the delays between the nodes, any other value if they are
+synchronized already.
+.RE
+.TP
+.B upload
+Add a model from a base64 encoded picture:
+.BR name ,
+.BR format " (" jpeg ", " png " or " fits "), "
+.BR buffer .
+.TP
+.B download
+Write a model to the output:
+.BR name ,
+.BR format " (" jpeg ", " png " or " fits ")."
+The result is a JSON object with the members
+.BR context " and " model ,
+the latter contains
+.BR name ", " format " and the base64 encoded " buffer .
+.TP
+.B dft
+Calculate a Fourier transform:
+.BR idft ", " magnitude " and " phase
+are the names of the models.
+If
+.B inverse
+is
+.BR false ,
+.BR magnitude " and " phase
+are created from
+.BR idft ,
+otherwise it is the other way round.
+.TP
+.B edit
+Edit models.
+The member
+.B edit
+contains the operation:
+.RS
+.TP
+.B shift
+Shift the model
+.B name
+by half of its dimensions.
+.TP
+.BR mask ", " stack ", " diff ", " convolve
+Combine the models
+.BR model " and " arg ,
+and save the result as
+.BR name .
+.RE
+.SH ENVIRONMENT
+.TP
+.BR TMPDIR ", " TMP ", " TEMP
+The directory for temporary files.
+The first one that is set is used, the default is
+.IR /tmp .
+.SH EXAMPLES
+Convert a picture to the JPEG format:
+.PP
+.nf
+.RS
+printf '{"context":"test",
+  "upload":{"name":"pic","format":"png","buffer":"%s"},
+  "download":{"name":"pic","format":"jpeg"}}' \e
+  "$(base64 \-w0 picture.png)" | vlbi_server_json \-o result.json
+.RE
+.fi
+.SH BUGS
+Nothing is written to the standard output if it was opened for writing only,
+which is the case for pipes and shell redirections.
+Use
+.B \-o
+instead.
+.PP
+Models that are exported in the
+.B fits
+format are empty.
+.SH SEE ALSO
+.BR vlbi_server_dummy (1),
+.BR vlbi_server_indi (1)
+.PP
+.UR https://iliaplatone.github.io/OpenVLBI/
+.UE
+.SH AUTHOR
+OpenVLBI was written by Ilia Platone.
+This manual page was written for the Debian project, but may be used by others.
