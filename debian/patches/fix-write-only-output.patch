@@ -1,0 +1,50 @@
+Description: Fix output to pipes and files
+ The servers opened stdout and stderr for reading and writing. This fails if
+ they are write-only, as for pipes and shell redirections, so that the output
+ was lost or the program crashed. Flush the output after each model, so that a
+ program reading from a pipe does not have to wait until the server exits.
+Origin: vendor
+Forwarded: no
+Last-Update: 2026-12-28
+---
+This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
+--- a/vlbi_server.cpp
++++ b/vlbi_server.cpp
+@@ -35,7 +35,7 @@
+ VLBI::Server::Server()
+ {
+     setInput(fdopen(0, "rb"));
+-    setOutput(fdopen(1, "w+"));
++    setOutput(fdopen(1, "w"));
+     Ra = 0;
+     Dec = 0;
+     Freq = 1420000000;
+@@ -506,6 +506,7 @@
+                 }
+                 char *base64 = getModel(name, format);
+                 fwrite(base64, 1, strlen(base64), output);
++                fflush(output);
+                 free(base64);
+             }
+         }
+@@ -742,8 +743,8 @@
+ #endif
+     int opt;
+     dsp_set_app_name(argv[0]);
+-    dsp_set_stdout(fdopen(2, "w+"));
+-    dsp_set_stderr(fdopen(2, "w+"));
++    dsp_set_stdout(fdopen(2, "w"));
++    dsp_set_stderr(fdopen(2, "w"));
+     while ((opt = getopt(argc, argv, "t:f:o:vh")) != -1)
+     {
+         switch (opt)
+--- a/vlbi_server_json.cpp
++++ b/vlbi_server_json.cpp
+@@ -362,6 +362,7 @@
+                 char *base64 = getModel(name, format);
+                 fprintf(getOutput(),
+                         "{\n \"context\": \"%s\",\n \"model\": {\n  \"name\": \"%s\",\n  \"format\": \"%s\",\n  \"buffer\": \"%s\"\n }\n}\n", currentContext(), name, format, base64);
++                fflush(getOutput());
+                 free(base64);
+             }
+         }

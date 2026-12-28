@@ -11,6 +11,10 @@ openvlbi (3.0.3-2) UNRELEASED; urgency=medium
                     does not go unnoticed
   * debian/patches: add no-remote-badges-in-doc.patch to avoid a privacy
                     breach in the API documentation
+  * debian/patches: add fix-add-node.patch to avoid crashes when adding nodes
+                    from raw samples
+  * debian/patches: add fix-write-only-output.patch to not lose the output of
+                    the servers in pipes and files
   * debian/man: add manual pages for all programs in openvlbi-bin
   * debian/*.symbols: add symbols files for all libraries
   * debian/libopenvlbi-doc.doc-base: register the API documentation

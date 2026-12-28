@@ -4,3 +4,5 @@ fix-dft-memory-corruption.patch
 port-vlbi-server-indi.patch
 build-vlbi-server-indi.patch
 no-remote-badges-in-doc.patch
+fix-add-node.patch
+fix-write-only-output.patch

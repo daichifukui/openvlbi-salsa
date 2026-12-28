@@ -98,6 +98,7 @@ Add a node.
 contains the base64 encoded samples,
 .I date
 is the start of the observation, for example 2024\-01\-01T00:00:00.
+The name can have up to 31 characters.
 .TP
 .BI "del node " name
 Remove a node.
@@ -173,29 +174,21 @@ Add a picture as a model, and save its Fourier transform:
 printf '%s\en\e0' 'add context test' 'set context test' \e
     "add model pic,png,$(base64 \-w0 picture.png)" \e
     'add dft pic,mag,phase' 'get model mag,png' quit |
-    vlbi_server_dummy \-o mag.b64
-base64 \-d mag.b64 > mag.png
+    vlbi_server_dummy | base64 \-d > mag.png
 .RE
 .fi
 .SH BUGS
-Nothing is written to the standard output if it was opened for writing only,
-which is the case for pipes and shell redirections.
-Use
-.B \-o
-instead.
-.PP
 Models that are exported in the
 .B fits
 format are empty.
-.PP
-.B add node
-can crash, as the program expects one location per sample.
 .PP
 The commands that list models, nodes and baselines are ignored unless they are
 followed by an additional word, as in
 .BR "get models all" .
 The list is then written to the input, so that it gets lost or is added to
 .IR obs_file .
+.B get nodes
+crashes in this case.
 .SH SEE ALSO
 .BR vlbi_server_indi (1),
 .BR vlbi_server_json (1)

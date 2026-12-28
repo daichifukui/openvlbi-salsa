@@ -54,6 +54,8 @@ Add a node from raw samples:
 with the base64 encoded samples, and
 .B locations
 with the base64 encoded location of each sample.
+If there are fewer locations than samples, the last one is used for the
+remaining samples.
 .TP
 .B plot
 Add a model with the plot of all baselines during the observation:
@@ -151,16 +153,10 @@ Convert a picture to the JPEG format:
 printf '{"context":"test",
   "upload":{"name":"pic","format":"png","buffer":"%s"},
   "download":{"name":"pic","format":"jpeg"}}' \e
-  "$(base64 \-w0 picture.png)" | vlbi_server_json \-o result.json
+  "$(base64 \-w0 picture.png)" | vlbi_server_json > result.json
 .RE
 .fi
 .SH BUGS
-Nothing is written to the standard output if it was opened for writing only,
-which is the case for pipes and shell redirections.
-Use
-.B \-o
-instead.
-.PP
 Models that are exported in the
 .B fits
 format are empty.
