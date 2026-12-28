@@ -75,8 +75,9 @@ The pictures are not used by this program.
 Abort the running captures or exposures.
 .SH ENVIRONMENT
 .TP
-.B TMPDIR
-The directory for temporary files, the default is
+.BR TMPDIR ", " TMP ", " TEMP
+The directory for temporary files.
+The first one that is set is used, the default is
 .IR /tmp .
 .SH EXAMPLES
 Start an INDI server with a simulated telescope and a simulated receiver, and
@@ -110,6 +111,7 @@ See
 .BR vlbi_server_json (1)
 .PP
 .UR https://iliaplatone.github.io/OpenVLBI/
+OpenVLBI project website
 .UE
 .SH AUTHOR
 OpenVLBI was written by Ilia Platone.

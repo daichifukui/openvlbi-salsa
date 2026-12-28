@@ -22,10 +22,32 @@ from them, for example a plot of the UV plane.
 An object ends with a NUL byte or at the end of the input.
 Its members are processed in the given order, and the same name can be used
 several times.
-All values have to be strings, even if they contain numbers.
+Enclose all scalar values in double quotes, including numbers and booleans.
 .SH OPTIONS
-The options are described in
-.BR vlbi_server_dummy (1).
+.TP
+.BI \-t " max_threads"
+Use at most this number of threads.
+.TP
+.BI \-f " obs_file"
+Read the JSON objects from
+.I obs_file
+instead of the standard input.
+The file must be readable and writable.
+.TP
+.BI \-o " out_file"
+Append the JSON responses to
+.I out_file
+instead of writing them to the standard output.
+.TP
+.B \-v
+Print more messages to the standard error.
+This option can be repeated.
+.TP
+.B \-h
+Exit with status 1.
+The usage is only printed if
+.B \-v
+is given before this option.
 .SH MEMBERS
 Unless noted otherwise, the value is an object with the listed members, and all
 of them are required.
@@ -146,25 +168,27 @@ The directory for temporary files.
 The first one that is set is used, the default is
 .IR /tmp .
 .SH EXAMPLES
-Convert a picture to the JPEG format:
+Convert a PNG image to JPEG and save the JSON response:
 .PP
 .nf
 .RS
-printf '{"context":"test",
+printf \(aq{"context":"test",
   "upload":{"name":"pic","format":"png","buffer":"%s"},
-  "download":{"name":"pic","format":"jpeg"}}' \e
+  "download":{"name":"pic","format":"jpeg"}}\(aq \e
   "$(base64 \-w0 picture.png)" | vlbi_server_json > result.json
 .RE
 .fi
 .SH BUGS
-Models that are exported in the
-.B fits
-format are empty.
+Exported PNG files lack the final
+.B IEND
+chunk and some image readers reject them.
+FITS exports are empty.
 .SH SEE ALSO
 .BR vlbi_server_dummy (1),
 .BR vlbi_server_indi (1)
 .PP
 .UR https://iliaplatone.github.io/OpenVLBI/
+OpenVLBI project website
 .UE
 .SH AUTHOR
 OpenVLBI was written by Ilia Platone.
