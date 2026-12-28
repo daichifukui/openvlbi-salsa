@@ -1,0 +1,32 @@
+Description: Build vlbi_server_indi
+ The target depended on INDICLIENT_LIBRARIES, which FindINDI.cmake never sets,
+ so vlbi_server_indi was silently skipped. Look for the client component.
+ .
+ Do not link against libindidriver: it is not needed and contains a copy of
+ the dsp_* functions of libopendsp.
+Origin: vendor
+Forwarded: no
+Last-Update: 2026-12-28
+---
+This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -128,15 +128,15 @@ install(TARGETS vlbi_server_json RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/bin
+ endif(WITH_JSON_SERVER)
+ 
+ if(WITH_INDI_SERVER)
+-find_package(INDI 1.8.8)
+-if(INDI_LIBRARIES AND INDICLIENT_LIBRARIES)
++find_package(INDI 1.8.8 COMPONENTS client)
++if(INDI_CLIENT_FOUND)
+ find_package(Nova REQUIRED)
+ include_directories( ${INDI_INCLUDE_DIR})
+ add_executable(vlbi_server_indi ${CMAKE_CURRENT_SOURCE_DIR}/vlbi_server_indi.cpp)
+ target_link_libraries(vlbi_server_indi openvlbi indiclient stdc++fs ${CFITSIO_LIBRARIES} ${M_LIB} ${ZLIB_LIBRARY})
+ target_link_libraries(vlbi_server_indi openvlbi_server)
+ install(TARGETS vlbi_server_indi RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/bin)
+-endif(INDI_LIBRARIES AND INDICLIENT_LIBRARIES)
++endif(INDI_CLIENT_FOUND)
+ endif(WITH_INDI_SERVER)
+ 
+ if(WITH_DUMMY_SERVER)

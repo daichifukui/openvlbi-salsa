@@ -1,0 +1,70 @@
+Description: Fix memory corruption in dsp_fourier_dft() and dsp_fourier_idft()
+ dsp_buffer_reverse() accessed one element behind the buffer if the number of
+ elements was odd. Both functions use it to reverse the sizes of the
+ dimensions, so the size of a stream with one dimension got replaced by
+ uninitialized memory and FFTW crashed.
+ .
+ With exp > 1 dsp_fourier_dft() calls itself from two threads, but the FFTW
+ planner is not thread-safe. Protect it with a mutex.
+ .
+ Plans have to be released with fftw_destroy_plan() instead of fftw_free().
+Origin: vendor
+Forwarded: no
+Last-Update: 2026-12-28
+---
+This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
+--- a/dsp/dsp.h.cmake
++++ b/dsp/dsp.h.cmake
+@@ -1014,8 +1014,8 @@ DLL_EXPORT void dsp_buffer_deviate(dsp_stream_p stream, dsp_t* deviation, dsp_t
+ */
+ #define dsp_buffer_reverse(buf, len) \
+     ({ \
+-        int i = (len - 1) / 2; \
+-        int j = i + 1; \
++        int i = (len) / 2 - 1; \
++        int j = ((len) + 1) / 2; \
+         __typeof(buf[0]) _x; \
+         while(i >= 0) \
+         { \
+--- a/dsp/fft.c
++++ b/dsp/fft.c
+@@ -19,6 +19,9 @@
+ #include "dsp.h"
+ #include <fftw3.h>
+ 
++/* Only fftw_execute() is thread-safe, creating and destroying plans is not */
++static pthread_mutex_t fftw_planner_mutex = PTHREAD_MUTEX_INITIALIZER;
++
+ static void dsp_fourier_dft_magnitude(dsp_stream_p stream)
+ {
+     if(stream->magnitude)
+@@ -145,9 +148,13 @@ void dsp_fourier_dft(dsp_stream_p stream, int exp)
+     int *sizes = (int*)malloc(sizeof(int)*stream->dims);
+     dsp_buffer_copy(stream->sizes, sizes, stream->dims);
+     dsp_buffer_reverse(sizes, stream->dims);
++    pthread_mutex_lock(&fftw_planner_mutex);
+     fftw_plan plan = fftw_plan_dft_r2c(stream->dims, sizes, buf, stream->dft.pairs, FFTW_ESTIMATE_PATIENT);
++    pthread_mutex_unlock(&fftw_planner_mutex);
+     fftw_execute(plan);
+-    fftw_free(plan);
++    pthread_mutex_lock(&fftw_planner_mutex);
++    fftw_destroy_plan(plan);
++    pthread_mutex_unlock(&fftw_planner_mutex);
+     free(sizes);
+     free(buf);
+     dsp_fourier_2dsp(stream);
+@@ -179,9 +186,13 @@ void dsp_fourier_idft(dsp_stream_p stream)
+     int *sizes = (int*)malloc(sizeof(int)*stream->dims);
+     dsp_buffer_copy(stream->sizes, sizes, stream->dims);
+     dsp_buffer_reverse(sizes, stream->dims);
++    pthread_mutex_lock(&fftw_planner_mutex);
+     fftw_plan plan = fftw_plan_dft_c2r(stream->dims, sizes, stream->dft.pairs, buf, FFTW_ESTIMATE_PATIENT);
++    pthread_mutex_unlock(&fftw_planner_mutex);
+     fftw_execute(plan);
+-    fftw_free(plan);
++    pthread_mutex_lock(&fftw_planner_mutex);
++    fftw_destroy_plan(plan);
++    pthread_mutex_unlock(&fftw_planner_mutex);
+     free(sizes);
+     dsp_buffer_stretch(buf, stream->len, mn, mx);
+     dsp_buffer_copy(buf, stream->buf, stream->len);

@@ -3,8 +3,14 @@ openvlbi (3.0.3-2) UNRELEASED; urgency=medium
   * debian/patches: add no-pie-for-shared-libraries.patch to fix FTBFS
                     with CMake >= 4.1 (Closes: #1125650)
   * debian/patches: add link-libm.patch to really link against libm
+  * debian/patches: add fix-dft-memory-corruption.patch to avoid crashes in
+                    dsp_fourier_dft() and dsp_fourier_idft()
+  * debian/patches: add port-vlbi-server-indi.patch and
+                    build-vlbi-server-indi.patch to build vlbi_server_indi
+  * debian/openvlbi-bin.install: list all programs, so that a missing one
+                    does not go unnoticed
 
- -- Debian Astronomy Team <debian-astro-maintainers@lists.alioth.debian.org>  Sun, 27 Dec 2026 14:00:00 +0000
+ -- Debian Astronomy Team <debian-astro-maintainers@lists.alioth.debian.org>  Mon, 28 Dec 2026 03:00:00 +0000
 
 openvlbi (3.0.3-1) unstable; urgency=medium
 

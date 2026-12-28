@@ -1,0 +1,518 @@
+Description: Port vlbi_server_indi to the current APIs and make it usable
+ The INDI server was not adapted when the methods of VLBI::Server were renamed
+ and does not compile with the BaseDevice API of INDI 1.9.9 either.
+ .
+ Besides that:
+  - pass all commands to VLBI::Server, they were read and then dropped. For
+    this, split ParseCommand() from VLBI::Server::Parse().
+  - keep reading the input if the connection to the INDI server is lost,
+    otherwise main() loops forever.
+  - use B_ALSO instead of B_ONLY, the latter makes the INDI server hide all
+    properties that are defined after connecting to a device.
+  - received blobs are already decoded, do not treat them as base64.
+  - set a timestamp, otherwise all captures of a device have the same name
+    and only the first one is used.
+  - do not crash if the port is missing and allow options on the command line.
+  - allocate enough memory for the name in VLBI::Server::setContext().
+Origin: vendor
+Forwarded: no
+Last-Update: 2026-12-28
+---
+This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
+--- a/vlbi_server.cpp
++++ b/vlbi_server.cpp
+@@ -347,9 +347,6 @@ void VLBI::Server::Parse()
+ {
+     FILE* f = input;
+     size_t len = 0;
+-    char *cmd = nullptr;
+-    char *arg = nullptr;
+-    char *value = nullptr;
+     char *str = (char*)malloc(1);
+     while(true) {
+         str[len] = 0;
+@@ -362,6 +359,15 @@ void VLBI::Server::Parse()
+     if (len == 0)
+         return;
+     *strrchr(str, '\n') = 0;
++    ParseCommand(str);
++}
++
++void VLBI::Server::ParseCommand(char *str)
++{
++    FILE* f = input;
++    char *cmd = nullptr;
++    char *arg = nullptr;
++    char *value = nullptr;
+     cmd = strtok(str, " ");
+     if (cmd == nullptr)
+         return;
+@@ -689,7 +695,7 @@ void VLBI::Server::setContext(const char *name)
+ {
+     if(contexts->contains(name))
+     {
+-        context = (char*)realloc(context, strlen(name));
++        context = (char*)realloc(context, strlen(name) + 1);
+         strcpy(context, name);
+     }
+ }
+--- a/vlbi_server.h
++++ b/vlbi_server.h
+@@ -91,6 +91,12 @@ class Server
+         */
+         virtual void Parse(void);
+ 
++        /**
++        * \brief Execute a single command of the standard syntax, called by Parse()
++        * \param str The command, without the trailing newline. Its content gets modified.
++        */
++        void ParseCommand(char *str);
++
+         /**
+         * \brief add a new OpenVLBI context by giving it a name. VLBI::Server has an internal context collection
+         * \param name The name of the new context
+--- a/vlbi_server_indi.cpp
++++ b/vlbi_server_indi.cpp
+@@ -1,4 +1,6 @@
+ #include "vlbi_server_indi.h"
++#include <ctime>
++#include <unistd.h>
+ 
+ INDIServer::INDIServer()
+     : INDI::BaseClient()
+@@ -8,16 +10,17 @@ INDIServer::INDIServer()
+ 
+ int INDIServer::Init(int argc, char** argv)
+ {
+-    if(argc > 1)
++    // main() already parsed the options, optind is the first remaining argument
++    if(argc - optind >= 2)
+     {
+-        Address = argv[1];
+-        Port = atoi(argv[2]);
++        Address = argv[optind];
++        Port = atoi(argv[optind + 1]);
+         setServer(Address, Port);
+         return connectServer();
+     }
+     else
+     {
+-        perr("usage: %s hostname port\n", argv[0]);
++        perr("usage: %s [options] hostname port\n", argv[0]);
+         return 0;
+     }
+     return 1;
+@@ -32,12 +35,11 @@ void INDIServer::SetCapture(double seconds)
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::SPECTROGRAPH_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewNumber(dev->getDeviceName(), "SENSOR_INTEGRATION", "SENSOR_INTEGRATION_VALUE", seconds);
++        this->sendNewNumber(dev.getDeviceName(), "SENSOR_INTEGRATION", "SENSOR_INTEGRATION_VALUE", seconds);
+     }
+ }
+ 
+@@ -45,12 +47,11 @@ void INDIServer::AbortCapture()
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::SPECTROGRAPH_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewSwitch(dev->getDeviceName(), "SENSOR_ABORT_INTEGRATION", "ABORT");
++        this->sendNewSwitch(dev.getDeviceName(), "SENSOR_ABORT_INTEGRATION", "ABORT");
+     }
+ }
+ 
+@@ -58,12 +59,11 @@ void INDIServer::SetExposure(double seconds)
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::CCD_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewNumber(dev->getDeviceName(), "CCD_EXPOSURE", "CCD_EXPOSURE_VALUE", seconds);
++        this->sendNewNumber(dev.getDeviceName(), "CCD_EXPOSURE", "CCD_EXPOSURE_VALUE", seconds);
+     }
+ }
+ 
+@@ -71,40 +71,37 @@ void INDIServer::AbortExposure()
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::CCD_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewSwitch(dev->getDeviceName(), "CCD_ABORT_EXPOSURE", "ABORT");
++        this->sendNewSwitch(dev.getDeviceName(), "CCD_ABORT_EXPOSURE", "ABORT");
+     }
+ }
+ 
+-void INDIServer::SetFreq(double centerfrequency)
++void INDIServer::setFreq(double centerfrequency)
+ {
+     if(!isServerConnected())
+         return;
+-    VLBI::Server::SetFreq(centerfrequency);
+-    std::vector<INDI::BaseDevice*> devices;
++    VLBI::Server::setFreq(centerfrequency);
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::SPECTROGRAPH_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewNumber(dev->getDeviceName(), "RECEIVER_SETTINGS", "RECEIVER_FREQUENCY", centerfrequency);
++        this->sendNewNumber(dev.getDeviceName(), "RECEIVER_SETTINGS", "RECEIVER_FREQUENCY", centerfrequency);
+     }
+ }
+ 
+-void INDIServer::SetSampleRate(double samplingfrequency)
++void INDIServer::setSampleRate(double samplingfrequency)
+ {
+     if(!isServerConnected())
+         return;
+-    VLBI::Server::SetSampleRate(samplingfrequency);
+-    std::vector<INDI::BaseDevice*> devices;
++    VLBI::Server::setSampleRate(samplingfrequency);
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::SPECTROGRAPH_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewNumber(dev->getDeviceName(), "RECEIVER_SETTINGS", "RECEIVER_SAMPLERATE", samplingfrequency);
++        this->sendNewNumber(dev.getDeviceName(), "RECEIVER_SETTINGS", "RECEIVER_SAMPLERATE", samplingfrequency);
+     }
+ }
+ 
+@@ -113,12 +110,11 @@ void INDIServer::SetBadwidth(double bandwidth)
+     if(!isServerConnected())
+         return;
+     Bandwidth = bandwidth;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::SPECTROGRAPH_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewNumber(dev->getDeviceName(), "RECEIVER_SETTINGS", "RECEIVER_BANDWIDTH", bandwidth);
++        this->sendNewNumber(dev.getDeviceName(), "RECEIVER_SETTINGS", "RECEIVER_BANDWIDTH", bandwidth);
+     }
+ }
+ 
+@@ -126,26 +122,24 @@ void INDIServer::SetGain(double gain)
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::SPECTROGRAPH_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewNumber(dev->getDeviceName(), "RECEIVER_SETTINGS", "RECEIVER_GAIN", gain);
++        this->sendNewNumber(dev.getDeviceName(), "RECEIVER_SETTINGS", "RECEIVER_GAIN", gain);
+     }
+ }
+ 
+-void INDIServer::SetBps(int Bps)
++void INDIServer::setBps(int Bps)
+ {
+     if(!isServerConnected())
+         return;
+-    VLBI::Server::SetBps(Bps);
+-    std::vector<INDI::BaseDevice*> devices;
++    VLBI::Server::setBps(Bps);
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::SPECTROGRAPH_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewNumber(dev->getDeviceName(), "RECEIVER_SETTINGS", "RECEIVER_BITSPERSAMPLE", Bps);
++        this->sendNewNumber(dev.getDeviceName(), "RECEIVER_SETTINGS", "RECEIVER_BITSPERSAMPLE", Bps);
+     }
+ }
+ 
+@@ -153,13 +147,12 @@ void INDIServer::GoTo(double Ra, double Dec)
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewNumber(dev->getDeviceName(), "EQUATORIAL_EOD_COORD", "RA", Ra);
+-        this->sendNewNumber(dev->getDeviceName(), "EQUATORIAL_EOD_COORD", "DEC", Dec);
++        this->sendNewNumber(dev.getDeviceName(), "EQUATORIAL_EOD_COORD", "RA", Ra);
++        this->sendNewNumber(dev.getDeviceName(), "EQUATORIAL_EOD_COORD", "DEC", Dec);
+     }
+ }
+ 
+@@ -167,13 +160,12 @@ void INDIServer::Connect()
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE |
+                INDI::BaseDevice::SPECTROGRAPH_INTERFACE | INDI::BaseDevice::CCD_INTERFACE | INDI::BaseDevice::GUIDER_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewSwitch(dev->getDeviceName(), "CONNECTION", "CONNECT");
++        this->sendNewSwitch(dev.getDeviceName(), "CONNECTION", "CONNECT");
+     }
+ }
+ 
+@@ -181,13 +173,12 @@ void INDIServer::Disconnect()
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE |
+                INDI::BaseDevice::SPECTROGRAPH_INTERFACE | INDI::BaseDevice::CCD_INTERFACE | INDI::BaseDevice::GUIDER_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        this->sendNewSwitch(dev->getDeviceName(), "CONNECTION", "DISCONNECT");
++        this->sendNewSwitch(dev.getDeviceName(), "CONNECTION", "DISCONNECT");
+     }
+ }
+ 
+@@ -195,17 +186,16 @@ void INDIServer::Tracking(bool on)
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        if(dev->getDriverInterface() & (INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE))
++        if(dev.getDriverInterface() & (INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE))
+         {
+             if(on)
+-                this->sendNewSwitch(dev->getDeviceName(), "TELESCOPE_TRACK_STATE", "TRACK_ON");
++                this->sendNewSwitch(dev.getDeviceName(), "TELESCOPE_TRACK_STATE", "TRACK_ON");
+             else
+-                this->sendNewSwitch(dev->getDeviceName(), "TELESCOPE_TRACK_STATE", "TRACK_OFF");
++                this->sendNewSwitch(dev.getDeviceName(), "TELESCOPE_TRACK_STATE", "TRACK_OFF");
+         }
+     }
+ }
+@@ -214,13 +204,12 @@ void INDIServer::Park()
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        if(dev->getDriverInterface() & (INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE))
+-            this->sendNewSwitch(dev->getDeviceName(), "TELESCOPE_PARK", "PARK");
++        if(dev.getDriverInterface() & (INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE))
++            this->sendNewSwitch(dev.getDeviceName(), "TELESCOPE_PARK", "PARK");
+     }
+ }
+ 
+@@ -228,13 +217,12 @@ void INDIServer::Unpark()
+ {
+     if(!isServerConnected())
+         return;
+-    std::vector<INDI::BaseDevice*> devices;
++    std::vector<INDI::BaseDevice> devices;
+     getDevices(devices, INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE);
+-    for(INDI::BaseDevice* dev : devices)
++    for(INDI::BaseDevice &dev : devices)
+     {
+-        dev->setMediator(this);
+-        if(dev->getDriverInterface() & (INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE))
+-            this->sendNewSwitch(dev->getDeviceName(), "TELESCOPE_PARK", "UNPARK");
++        if(dev.getDriverInterface() & (INDI::BaseDevice::TELESCOPE_INTERFACE | INDI::BaseDevice::DOME_INTERFACE))
++            this->sendNewSwitch(dev.getDeviceName(), "TELESCOPE_PARK", "UNPARK");
+     }
+ }
+ 
+@@ -252,7 +240,8 @@ void INDIServer::newProperty(INDI::Property *property)
+ {
+     if(!isServerConnected())
+         return;
+-    this->setBLOBMode(B_ONLY, property->getDeviceName());
++    // B_ONLY would suppress all the other properties of this device
++    this->setBLOBMode(B_ALSO, property->getDeviceName());
+     INDI_UNUSED(property);
+ }
+ 
+@@ -267,15 +256,30 @@ void INDIServer::newBLOB(IBLOB *bp)
+         return;
+     if(!strcmp(bp->name, "DATA"))
+     {
+-        if(GetContext() != NULL)
++        if(getContext() != nullptr)
+         {
+             std::string nodename = "";
+             nodename.append(bp->bvp->device);
+             nodename.append("_");
+             nodename.append(bp->name);
+             nodename.append("_");
+-            nodename.append(bp->bvp->timestamp);
+-            AddNode((char*)nodename.c_str(), (char*)bp->blob);
++            // libindiclient does not set the timestamp of received blobs
++            char timestamp[32];
++            time_t now = time(nullptr);
++            strftime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%S", gmtime(&now));
++            nodename.append(bp->bvp->timestamp[0] != 0 ? bp->bvp->timestamp : timestamp);
++            // the blob was already decoded by the INDI client library
++            const char *tmpdir = getenv("TMPDIR");
++            std::string filename = std::string(tmpdir != nullptr ? tmpdir : "/tmp") + "/vlbi_indiXXXXXX";
++            int fd = mkstemp(&filename[0]);
++            if(fd > -1)
++            {
++                ssize_t written = write(fd, bp->blob, bp->bloblen);
++                close(fd);
++                if(written == bp->bloblen)
++                    vlbi_add_node_from_fits(getContext(), &filename[0], nodename.c_str(), true);
++                unlink(filename.c_str());
++            }
+         }
+         else
+         {
+@@ -359,9 +363,7 @@ void INDIServer::serverDisconnected(int exit_code)
+ 
+ void INDIServer::Parse()
+ {
+-    if(!isServerConnected())
+-        return;
+-    FILE* f = GetInput();
++    FILE* f = getInput();
+     size_t len = 0;
+     char *cmd = nullptr;
+     char *arg = nullptr;
+@@ -369,23 +371,23 @@ void INDIServer::Parse()
+     char *str = nullptr;
+     ssize_t nchars = getdelim(&str, &len, (int)'\n', f);
+     if(nchars < 0)
++    {
++        free(str);
+         return;
+-    *strrchr(str, '\n') = 0;
+-    if(str == nullptr)
+-        return;
+-    if (len == 0)
+-        return;
+-    str[len - 2] = 0;
+-    cmd = strtok(str, " ");
+-    if (cmd == nullptr)
+-        return;
++    }
++    // commands may be separated by a NUL character, too
++    char *line = str;
++    while(nchars > 0 && *line == 0)
++    {
++        line++;
++        nchars--;
++    }
++    line[strcspn(line, "\n")] = 0;
++    char *command = strdup(line);
++    cmd = strtok(line, " ");
+     arg = strtok(NULL, " ");
+-    if (arg == nullptr)
+-        return;
+     value = strtok(NULL, " ");
+-    if(value == nullptr)
+-        return;
+-    if(!strcmp(cmd, "set"))
++    if(cmd != nullptr && arg != nullptr && value != nullptr && !strcmp(cmd, "set"))
+     {
+         if(!strcmp(arg, "connection"))
+         {
+@@ -423,22 +425,22 @@ void INDIServer::Parse()
+         else if(!strcmp(arg, "goto"))
+         {
+             char* k = strtok(value, ",");
+-            SetRa((double)atof(k));
++            setRa((double)atof(k));
+             k = strtok(NULL, ",");
+-            SetDec((double)atof(k));
+-            GoTo(GetRa(), GetDec());
++            setDec((double)atof(k));
++            GoTo(getRa(), getDec());
+         }
+         else if(!strcmp(arg, "frequency"))
+         {
+-            SetFreq((double)atof(value));
++            setFreq((double)atof(value));
+         }
+         else if(!strcmp(arg, "samplerate"))
+         {
+-            SetSampleRate((double)atof(value));
++            setSampleRate((double)atof(value));
+         }
+         else if(!strcmp(arg, "bitspersample"))
+         {
+-            SetBps((double)atof(value));
++            setBps((double)atof(value));
+         }
+         else if(!strcmp(arg, "gain"))
+         {
+@@ -468,7 +470,9 @@ void INDIServer::Parse()
+                 AbortExposure();
+         }
+     }
+-    VLBI::Server::Parse();
++    VLBI::Server::ParseCommand(command);
++    free(command);
++    free(str);
+ }
+ 
+ Server *VLBI::server = (Server*)new INDIServer();
+--- a/vlbi_server_indi.h
++++ b/vlbi_server_indi.h
+@@ -59,11 +59,11 @@ class INDIServer : private INDI::BaseClient, public VLBI::Server
+         void AbortCapture();
+         void SetExposure(double seconds);
+         void AbortExposure();
+-        void SetFreq(double centerfrequency) override;
+-        void SetSampleRate(double samplingfrequency) override;
++        void setFreq(double centerfrequency) override;
++        void setSampleRate(double samplingfrequency) override;
+         void SetBadwidth(double bandwidth);
+         void SetGain(double gain);
+-        void SetBps(int Bps) override;
++        void setBps(int Bps) override;
+         void GoTo(double Ra, double Dec);
+         void Park();
+         void Unpark();
