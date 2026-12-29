@@ -24,6 +24,8 @@ openvlbi (3.0.3-2) UNRELEASED; urgency=medium
   * debian/control: use dh14
   * debian/control: do not mention the INDI client in the descriptions, it is
                     not built
+  * debian/control: remove libindi-dev and libnova-dev from Build-Depends, they
+                    were only needed for the INDI client
   * debian/control: remove Priority: and Rules-Requires-Root:, as both are set
                     to the default value
 

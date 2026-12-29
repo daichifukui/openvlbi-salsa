@@ -5,10 +5,8 @@ Uploaders: Thorsten Alteholz <debian@alteholz.de>
 Build-Depends: dpkg-dev (>= 1.22.5), debhelper-compat (= 14)
 	, cmake
  	, cmake-data
-	, libindi-dev (>= 1.8.8)
 	, zlib1g-dev
 	, libfftw3-dev
-	, libnova-dev
 	, libcfitsio-dev
 	, libpng-dev
 	, libjpeg-dev
