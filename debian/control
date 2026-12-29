@@ -35,8 +35,6 @@ Description: OpenVLBI Correlator library
  OpenVLBI can be used with radio antennas or optical sensors.
  A test and multi-contextual client/server applications are included into
  openvlbi-bin, and libopenvlbi contains the correlator library.
- An INDI client is included into openvlbi-bin which connects to one or more
- INDI servers that observe in realtime.
  .
  This package contains the library.
 
@@ -54,8 +52,6 @@ Description: OpenVLBI Correlator library - development files
  OpenVLBI can be used with radio antennas or optical sensors.
  A test and multi-contextual client/server applications are included into
  openvlbi-bin, and libopenvlbi contains the correlator library.
- An INDI client is included into openvlbi-bin which connects to one or more
- INDI servers that observe in realtime.
  .
  This package contains the development files.
 
@@ -84,8 +80,6 @@ Description: OpenVLBI Correlator library - client applications
  OpenVLBI can be used with radio antennas or optical sensors.
  A test and multi-contextual client/server applications are included into
  openvlbi-bin, and libopenvlbi contains the correlator library.
- An INDI client is included into openvlbi-bin which connects to one or more
- INDI servers that observe in realtime.
  .
  This package contains the client application.
 

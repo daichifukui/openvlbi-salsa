@@ -5,8 +5,8 @@ openvlbi (3.0.3-2) UNRELEASED; urgency=medium
   * debian/patches: add link-libm.patch to really link against libm
   * debian/patches: add fix-dft-memory-corruption.patch to avoid crashes in
                     dsp_fourier_dft() and dsp_fourier_idft()
-  * debian/patches: add port-vlbi-server-indi.patch and
-                    build-vlbi-server-indi.patch to build vlbi_server_indi
+  * debian/patches: add fix-set-context-overflow.patch to avoid a buffer
+                    overflow when selecting a context
   * debian/openvlbi-bin.install: list all programs, so that a missing one
                     does not go unnoticed
   * debian/patches: add no-remote-badges-in-doc.patch to avoid a privacy
@@ -22,6 +22,8 @@ openvlbi (3.0.3-2) UNRELEASED; urgency=medium
   * debian/watch: update to version 5
   * debian/control: bump standard to 4.7.4 (no changes)
   * debian/control: use dh14
+  * debian/control: do not mention the INDI client in the descriptions, it is
+                    not built
   * debian/control: remove Priority: and Rules-Requires-Root:, as both are set
                     to the default value
 

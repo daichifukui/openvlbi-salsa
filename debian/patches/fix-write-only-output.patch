@@ -19,7 +19,7 @@ This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
      Ra = 0;
      Dec = 0;
      Freq = 1420000000;
-@@ -506,6 +506,7 @@
+@@ -500,6 +500,7 @@
                  }
                  char *base64 = getModel(name, format);
                  fwrite(base64, 1, strlen(base64), output);
@@ -27,7 +27,7 @@ This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
                  free(base64);
              }
          }
-@@ -742,8 +743,8 @@
+@@ -736,8 +737,8 @@
  #endif
      int opt;
      dsp_set_app_name(argv[0]);

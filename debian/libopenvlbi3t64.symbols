@@ -234,7 +234,6 @@ libvlbi_server.so.3 libopenvlbi3t64 #MINVER#
  (c++)"VLBI::Server::LowPass(char const*, char const*, double)@Base" 3.0.3
  (c++)"VLBI::Server::Mask(char const*, char const*, char const*)@Base" 3.0.3
  (c++)"VLBI::Server::Parse()@Base" 3.0.3
- (c++)"VLBI::Server::ParseCommand(char*)@Base" 3.0.3-2~
  (c++)"VLBI::Server::Plot(char const*, int)@Base" 3.0.3
  (c++)"VLBI::Server::Server()@Base" 3.0.3
  (c++)"VLBI::Server::Shift(char const*)@Base" 3.0.3

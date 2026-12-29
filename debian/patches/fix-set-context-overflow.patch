@@ -1,0 +1,20 @@
+Description: Fix buffer overflow in VLBI::Server::setContext()
+ The buffer for the name of the context did not have room for the terminating
+ NUL byte, so that selecting a context wrote one byte behind it. This affects
+ all servers.
+Origin: vendor
+Forwarded: no
+Last-Update: 2026-12-29
+---
+This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
+--- a/vlbi_server.cpp
++++ b/vlbi_server.cpp
+@@ -689,7 +689,7 @@
+ {
+     if(contexts->contains(name))
+     {
+-        context = (char*)realloc(context, strlen(name));
++        context = (char*)realloc(context, strlen(name) + 1);
+         strcpy(context, name);
+     }
+ }

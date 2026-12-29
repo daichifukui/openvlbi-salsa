@@ -1,8 +1,7 @@
 no-pie-for-shared-libraries.patch
 link-libm.patch
 fix-dft-memory-corruption.patch
-port-vlbi-server-indi.patch
-build-vlbi-server-indi.patch
+fix-set-context-overflow.patch
 no-remote-badges-in-doc.patch
 fix-add-node.patch
 fix-write-only-output.patch
