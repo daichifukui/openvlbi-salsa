@@ -54,7 +54,7 @@ This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
 +                if(strlen(fields[0]) > 31)
                  {
 -                    geo = 0;
-+                    perr("node name too long: %s\n", fields[0]);
++                    perr("node name too long: %.31s...\n", fields[0]);
                      return;
                  }
 -                k = strtok(nullptr, ",");
