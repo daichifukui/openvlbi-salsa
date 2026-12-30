@@ -1,22 +1,11 @@
 Description: Fix buffer overflow in VLBI::Server::setContext()
- setContext() allocated strlen(name) bytes for the name of the context, but
- strcpy() also copies the terminating NUL byte. So one byte was written behind
- the buffer whenever a context was selected. This affects all servers.
- .
- Without this patch, most names only work because malloc() often returns more
- memory than requested. With glibc on amd64 there is no spare byte if the name
- has 24, 40, 56, 72, 88 or 104 characters, for example. The NUL byte then
- overwrites the size of the next block on the heap, and glibc aborts the server
- as soon as it notices that, either immediately or when processing one of the
- following commands.
- .
- This aborts with "corrupted size vs. prev_size" or "free(): invalid size":
+ The buffer for the context name had no room for the terminating NUL byte.
+ Without this patch, the servers can crash if the name exactly fills the memory
+ returned by malloc(), e.g. with 24, 40 or 56 characters on amd64:
  .
   name=$(printf '%24s' '' | tr ' ' x)
   printf '%s\n\0' "add context $name" "set context $name" quit |
       vlbi_server_dummy
- .
- Allocate one more byte for the terminating NUL byte.
 Origin: vendor
 Forwarded: no
 Last-Update: 2026-12-30
