@@ -1,0 +1,59 @@
+Description: Fix crash with long names of contexts
+ VLBICollection stored the names of its elements in a buffer of 128 bytes
+ without checking their length, so that adding a context with a longer name
+ crashed the servers. Allocate the names instead.
+Origin: vendor
+Forwarded: no
+Last-Update: 2026-12-30
+---
+This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
+--- a/vlbi/collection.cpp
++++ b/vlbi/collection.cpp
+@@ -27,6 +27,7 @@
+ 
+ VLBICollection::~VLBICollection()
+ {
++    clear();
+     free(Items);
+     Items = 0;
+ }
+@@ -38,6 +39,8 @@
+ 
+ void VLBICollection::clear()
+ {
++    for(int i = 0; i < count(); i++)
++        free(Items[i].name);
+     Items = (VLBIElement*)realloc(Items, sizeof(VLBIElement));
+     Count = 0;
+ }
+@@ -48,7 +51,7 @@
+         return;
+     VLBIElement item;
+     item.item = el;
+-    strcpy(item.name, name);
++    item.name = strdup(name);
+     Count++;
+     Items = (VLBIElement*)realloc(Items, S * count());
+     Items[count() - 1] = item;
+@@ -121,6 +124,10 @@
+             Items[count()] = Items[i];
+             Count ++;
+         }
++        else
++        {
++            free(Items[i].name);
++        }
+     }
+     Items = (VLBIElement*)realloc(Items, S * Count);
+ }
+--- a/vlbi/collection.h
++++ b/vlbi/collection.h
+@@ -29,7 +29,7 @@
+ 
+ struct VLBIElement {
+     void* item;
+-    char name[DSP_NAME_SIZE];
++    char *name;
+ };
+ 
+ class VLBICollection

@@ -7,6 +7,8 @@ openvlbi (3.0.3-2) UNRELEASED; urgency=medium
                     dsp_fourier_dft() and dsp_fourier_idft()
   * debian/patches: add fix-set-context-overflow.patch to avoid a buffer
                     overflow when selecting a context
+  * debian/patches: add fix-long-context-names.patch to avoid crashes with
+                    context names of 128 or more characters
   * debian/openvlbi-bin.install: list all programs, so that a missing one
                     does not go unnoticed
   * debian/patches: add no-remote-badges-in-doc.patch to avoid a privacy

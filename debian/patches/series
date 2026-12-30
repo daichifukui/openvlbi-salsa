@@ -2,6 +2,7 @@ no-pie-for-shared-libraries.patch
 link-libm.patch
 fix-dft-memory-corruption.patch
 fix-set-context-overflow.patch
+fix-long-context-names.patch
 no-remote-badges-in-doc.patch
 fix-add-node.patch
 fix-write-only-output.patch
